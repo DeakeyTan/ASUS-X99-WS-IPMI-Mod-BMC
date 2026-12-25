@@ -23,6 +23,14 @@
 | 风扇告警 | Sensor → 选择可写的风扇传感器 → Fan thresholds。先显示当前转速和下限，预设只改草稿，Apply 并确认后才写入。调整的是告警门槛，原厂调速逻辑保留。先测最低稳定转速，不能为了消除告警而掩盖停转 |
 | 协议与限制 | Web 默认 HTTP 80，KVM 使用 WS 17578。Web HTTPS 443、WSS 17579 和 Web 证书设置已停用。保留独立 CIM / LDAP 所需组件，未验证每种外部配置。没有浏览器本地 ISO 挂载或 HTML5 SOL |
 
+## 界面截图
+
+| 仪表盘 · Dashboard | 设置 · Settings |
+|:---:|:---:|
+| [![仪表盘上的主机状态、传感器和 KVM 入口](docs/images/dashboard.png)](docs/images/dashboard.png) | [![设置页的搜索框和分类入口](docs/images/settings.png)](docs/images/settings.png) |
+
+点击图片可放大。图中的 SSL 入口在当前版本中已移除。
+
 ## 下载与校验
 
 [下载 X99WS161-ASMB12-V2.2-RC13-HTTP.ima](https://github.com/DeakeyTan/ASUS-X99-WS-IPMI-Mod-BMC/raw/refs/heads/main/X99WS161-ASMB12-V2.2-RC13-HTTP.ima) · [仓库文件](X99WS161-ASMB12-V2.2-RC13-HTTP.ima) · [SHA256SUMS](SHA256SUMS) · [华硕原厂 1.16.1 恢复包](https://dlcdnets.asus.com/pub/ASUS/server/accessory/ASMB8/ASMB8_FW1161_X99-WS_IPMI.zip)

@@ -23,6 +23,14 @@ Use a browser to watch POST, enter BIOS or operate the keyboard and mouse when t
 | Fan alarms | Under Sensor, select a writable fan and open Fan thresholds. Check current speed and limits. Presets are drafts until you select Apply and confirm. This changes alarm limits, leaving fan speed control to the original firmware. Measure stable low speed first and keep stall detection effective |
 | Protocols and limits | Web uses HTTP 80 by default and KVM uses WS 17578. Web HTTPS 443, WSS 17579 and Web certificate settings are disabled. Separate CIM and LDAP components remain, with limited testing of external configurations. Local ISO mounting from a browser and HTML5 SOL are not included |
 
+## Screenshots
+
+| Dashboard | Settings |
+|:---:|:---:|
+| [![Dashboard with host status, sensor readings and KVM controls](docs/images/dashboard.png)](docs/images/dashboard.png) | [![Settings search and configuration categories](docs/images/settings.png)](docs/images/settings.png) |
+
+Click either image to enlarge it. The current release no longer includes the SSL tile shown here.
+
 ## Download and verify
 
 [Download X99WS161-ASMB12-V2.2-RC13-HTTP.ima](https://github.com/DeakeyTan/ASUS-X99-WS-IPMI-Mod-BMC/raw/refs/heads/main/X99WS161-ASMB12-V2.2-RC13-HTTP.ima) · [File page](X99WS161-ASMB12-V2.2-RC13-HTTP.ima) · [SHA256SUMS](SHA256SUMS) · [ASUS 1.16.1 recovery package](https://dlcdnets.asus.com/pub/ASUS/server/accessory/ASMB8/ASMB8_FW1161_X99-WS_IPMI.zip)
