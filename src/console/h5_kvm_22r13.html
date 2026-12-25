@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASMB12-iKVM HTML5 KVM · 2.2 RC13</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%2300785b%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20d%3D%22M6%208h20v14H6zM11%2026h10M16%2022v4M10%2012l3%203-3%203M16%2018h5%22%2F%3E%3C%2Fsvg%3E">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; frame-src 'none'; media-src 'none'; font-src 'none'; manifest-src 'none'; script-src 'sha256-EbLp3W2x2KUQTGYo4Wu2gtAv07kDq0sbH3MXsfN+MZc='; style-src 'unsafe-inline'; worker-src blob:; child-src blob:; img-src data:; base-uri 'none'; form-action 'none'"><style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#203542;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111518}
+#consoleArea{display:grid;height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto;width:100%;background:#111518}
+header,footer,.brand,#controlBar,#hotkeys,nav,.bar{display:flex;align-items:center;gap:7px}
+header,footer{background:#fff;min-width:0;padding:7px 14px;flex-wrap:wrap;gap:8px}
+header{border-bottom:1px solid #dae0e5}
+.brand{font-weight:650;font-size:15px;margin-right:5px}
+.brand svg{color:#008061}
+svg{flex-shrink:0}
+button,summary{font:inherit;cursor:pointer;white-space:nowrap;color:inherit;line-height:18px;padding:5px 10px;border:1px solid #cdd7de;border-radius:4px;background:#fff}
+button:hover:enabled,summary:hover{color:#00694f;background:#eff9f5;border-color:#75bdaa}
+button:focus-visible,summary:focus-visible{outline:2px solid #359aeb;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+button#view:enabled{color:white;background:#00785b;border-color:#00785b}
+button#view:hover:enabled{background:#00654c}
+button#exit,summary{border-color:transparent}
+#privacy{font-size:12px;color:#984400;background:#fff3de;border-radius:3px;white-space:nowrap;padding:3px 6px}
+#privacy.pending{color:#415462;background:#eef2f5}
+#consoleArea:has(#detail:not([hidden])) #metrics[open] section{max-height:min(50vh,350px)}
+#failureText{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;color:#973609}#failureText:empty{display:none}#empty{min-width:0}
+nav{margin-left:auto;flex-wrap:wrap;max-width:100%;justify-content:flex-end}
+#controlBar{flex-wrap:wrap;min-width:0;max-width:100%}
+#hotkeys{position:relative}
+#keyPanel{position:absolute;left:0;top:calc(100% + 7px);border:1px solid #d6dfe6;border-radius:6px;background:#fff;box-shadow:0 10px 25px #00182638;z-index:2;padding:9px;display:grid;width:max-content;grid-template-columns:repeat(2,minmax(54px,1fr)) auto;gap:5px}
+#keyPanel button{min-width:54px}
+#keyMenu[aria-expanded=true]{color:#00694f;background:#e4f6ef}
+#display{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;position:relative}
+#screen{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;outline:0;display:block}
+.on #screen{touch-action:none;user-select:none}
+#empty{display:grid;justify-items:center;gap:13px;color:#a5b4be;text-align:center;padding:12px}
+#empty{max-width:620px;max-height:100%;overflow:auto;line-height:1.5}
+#hint{font-size:19px;color:#f2f8fb}
+#detail{font-size:14px;max-width:510px;overflow-wrap:anywhere;color:#d1dee6}
+#empty svg{width:42px}
+footer{font-size:12px;padding-block:2px;background:#f7f9fb;color:#475965;line-height:1.5}
+.bar{flex:1;gap:14px;min-width:0;flex-wrap:wrap}
+#state:not(:empty):before{content:"";display:inline-block;width:7px;height:7px;background:#83909b;border-radius:50%;margin-right:6px}
+.on #state:before{background:#008961}
+#count{font-variant-numeric:tabular-nums;margin-left:auto}
+#channel{color:#546776}
+#stage.warn,.warn{color:#a94418;font-weight:600}
+#stage{overflow-wrap:anywhere}
+#consoleArea:has(#detail:not([hidden])) #stage.warn{display:none}
+#consoleArea:has(#detail:not([hidden])) #channel{display:inline}
+#consoleArea:has(#detail:not([hidden])) footer .bar{flex:1}
+#consoleArea:has(#screen:not([hidden])) #stage:not(.warn){display:none}
+#consoleArea:has(#screen[hidden]) #state{display:none}
+details section{position:absolute;right:9px;bottom:38px;max-width:calc(100% - 18px);width:510px;max-height:70vh;overflow:auto;border:1px solid #d4dde5;padding:18px;background:white;box-shadow:0 8px 32px #0004;border-radius:6px;z-index:4}
+summary{color:#166592;padding:3px 5px;background:transparent}
+pre{font:13px/1.7 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+p{margin:10px 0 0}
+@media(max-width:1020px){.brand span,#channel{display:none}header,footer{padding:5px 8px;gap:6px}button{padding:4px 7px}}
+@media(max-width:740px){.brand{display:none}#count{display:none}header,footer{font-size:12px;gap:4px}header{padding:5px 6px}#controlBar,#hotkeys,nav{gap:4px}#privacy{padding:2px 4px}button{padding:3px 6px}footer{padding-block:2px}}
+@media(max-width:490px){#hotkeys>button[data-key]{display:none}}
+#hotkeys #keyPanel{max-height:calc(100dvh - 110px);overflow:auto}
+#state,#stage{max-width:100%;overflow-wrap:anywhere}
+
+#metrics{flex-shrink:0}
+details:not([open]) section{display:none}
+.detailsHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#copyStats{max-width:100%;white-space:normal}
+@media(max-width:740px){
+  header{position:relative}
+  #hotkeys{position:static}
+  #keyPanel{top:calc(100% + 1px);left:122px}
+  #keyPanel button{min-width:42px}
+  .bar{gap:3px}
+  #stage{line-height:1.35}
+  footer{align-items:center}
+}
+@media(max-width:490px){
+  #keyPanel{left:6px}
+  #controlBar{margin-left:auto}
+  #metrics[open] section{bottom:34px;max-height:calc(100dvh - 42px)}
+  footer{flex-wrap:wrap}
+  footer .bar{flex:1 0 100%}
+  #metrics{margin-left:auto}
+}
+#consoleArea:fullscreen{grid-template-rows:auto minmax(0,1fr)}
+#consoleArea:fullscreen footer,#consoleArea:fullscreen #expand,#consoleArea:fullscreen .brand{display:none}
+/* Keep stream status visible even in a narrow console. No device polling. */
+footer{position:relative}
+#metrics[open] section{bottom:calc(100% + 4px)}
+@media(max-width:1020px){
+ #channel{display:inline;font-weight:600}
+ #consoleArea:has(#screen:not([hidden])) #channel{color:#07634f}
+ footer .bar{gap:4px 10px}
+}
+@media(max-width:740px){
+ #count{display:inline;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #count:empty{display:none}
+ #count .frameTotal{display:none}
+ header{padding:5px 8px;gap:5px 8px}
+ header button,footer summary{min-height:34px;padding:5px 9px}
+ nav,#controlBar,#hotkeys{gap:8px}
+ footer{padding:3px 9px;gap:2px 8px}
+ .bar{align-items:center}
+ footer .bar{display:flex;gap:2px 8px}
+ #state{order:3}
+ #stage:not(:empty){order:4;flex-basis:100%}
+ #metrics[open] section{max-height:min(54dvh,330px);padding:10px}
+ #metricsText{line-height:1.4;font-size:12px}
+ #metrics summary{display:flex;align-items:center;gap:5px;justify-content:flex-end;font-weight:600}
+ #metrics summary:before{content:"▸";display:inline-block}
+ #metrics[open] summary:before{transform:rotate(90deg)}
+}
+@media(max-width:490px){
+ nav{flex:1 0 100%;justify-content:flex-end;gap:10px}
+ nav button{min-height:37px;padding:6px 10px}
+ #exit{border-color:#c9d7dd}
+ header button{min-height:36px}
+ #privacy{font-size:11px}
+ footer .bar{display:contents}
+ #channel{order:0;white-space:nowrap}
+ #count{order:1}
+ #state{order:3;flex:1 1 110px}
+ #metrics{order:5;margin-left:auto}
+ #stage:not(:empty){flex-basis:100%}
+ #metrics[open] section{right:6px;width:calc(100% - 12px);max-width:calc(100% - 12px)}
+ footer{column-gap:8px;row-gap:1px}
+ #keyPanel button{min-height:37px}
+}
+@media(max-width:490px) and (max-height:420px){
+ header button,footer summary{min-height:30px;padding:3px 7px}
+ header{padding-block:3px}
+ #keyPanel button{min-height:31px}
+}
+
+</style>
+<body>
+<main id="consoleArea">
+<header>
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 21h10M12 17v4M6 7l3 3-3 3m5 0h5"/></svg><span>ASMB12-iKVM</span></div>
+<span id="privacy" class="pending">Checking connection…</span>
+<div id="controlBar" hidden>
+<button id="capture" type="button" disabled>Enable input</button>
+<div id="hotkeys" hidden aria-label="Send a single key to the remote host">
+<button data-key="Delete">Del</button><button data-key="F2">F2</button>
+<button id="keyMenu" aria-controls="keyPanel" aria-expanded="false">Send key ▾</button>
+<div id="keyPanel" hidden>
+<button data-key="Delete">Del</button><button data-key="F2">F2</button><button data-key="Escape">Remote Esc</button>
+<button data-key="Tab">Tab</button><button data-key="ArrowUp">↑</button><button data-key="Enter">Enter</button>
+<button data-key="ArrowLeft">←</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button>
+</div></div></div>
+<nav><button id="expand" disabled>Full screen</button><button id="leaveFull" hidden>Exit full screen</button><button id="watch">View only</button><button id="view">Control KVM</button><button id="exit">Close</button></nav>
+</header>
+<div id="display"><canvas hidden id="screen" tabindex="-1" aria-label="Remote display"></canvas><div id="empty"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="42" height="30" rx="4"/><path d="M17 43h14M24 36v7M21 15l9 6-9 6z"/></svg><b id="hint">Ready to connect</b><span id="detail" hidden></span></div></div>
+<footer><div class="bar"><span id="channel">Not connected</span><span id="state" role="status"></span><span id="stage" role="status">Waiting for the BMC to confirm your session.</span><span id="count"></span></div>
+<details id="metrics" hidden><summary>Connection details</summary><section><div class="detailsHeading"><strong>ASMB12-iKVM · 2.2 RC13</strong><button type="button" id="copyStats">Copy summary</button></div><p id="failureText"></p><pre id="metricsText"></pre><p>Keep the management page open. The BMC checks your session and KVM permissions every 60 seconds. Sign out there when finished. Input acknowledgments confirm transmission only. Check the remote display for the result. The summary excludes keystrokes and screenshots.</p></section></details>
+</footer>
+</main>
+<script>'use strict';
+const workerSource="/*\n * Copyright (C) 2021 Aspeed Tech. Authors\n * Licensed under MPL 2.0 (see LICENSE.txt)\n *\n */\n\nclass HuffmanTable {\n    constructor() {\n        this.length = new Int8Array(17);\n        this.minor_code = new Int16Array(17);\n        this.major_code = new Int16Array(17);\n        this.V = new Int16Array(65536);\n        this.len = new Int8Array(65536);\n    }\n\n    static loadHuffmanTable(nrcode, value, huff_code, huff_code_low_byte) {\n        let k, j, i, code = 0, code_index;\n        let len;\n        let ht = new HuffmanTable();\n\n        for (i = 0, k = 1; k <= 16; k++) {\n        \tht.length[k] = nrcode[k];\n            for (j = 0, len =(ht.length[k] & 0x00FF); j < len; j++, i++) {\n                ht.V[((((k & 0x00FF) << 8) | (j & 0x00FF))& 0x0000FFFF)] = value[i];\n            }\n            ht.minor_code[k] = code;\n\n            ht.major_code[k] = ((code += len) - 1);\n            code *= 2;\n            if (len == 0) {\n                ht.minor_code[k] = 0xffff;\n                ht.major_code[k] = 0;\n            }\n        }\n\n        ht.len[0] = 2;\n        i = 2;\n        for (code_index = 1; code_index < 65536; code_index++) {\n            if (code_index >= huff_code[i]) {\n            \ti += 2;\n            }\n            ht.len[code_index] = huff_code_low_byte[i + 1];\n        }\n\n        return ht;\n    }\n\n    // Standard Huffman tables (cf. JPEG standard section K.3) */\n    static std_dc_luminance_nrcodes = new Uint8Array([\n        0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0\n    ]);\n\n    static std_dc_luminance_values = new Uint8Array([\n        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11\n    ]);\n\n    static std_dc_chrominance_nrcodes = new Uint8Array([\n        0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0\n    ]);\n\n    static std_dc_chrominance_values = new Uint8Array([\n        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11\n    ]);\n\n    static std_ac_luminance_nrcodes = new Uint8Array([\n        0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d\n    ]);\n\n    static std_ac_luminance_values = new Uint8Array([\n        0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12,\n        0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,\n        0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,\n        0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0,\n        0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16,\n        0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,\n        0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,\n        0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49,\n        0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,\n        0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,\n        0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79,\n        0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,\n        0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98,\n        0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7,\n        0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6,\n        0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5,\n        0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4,\n        0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,\n        0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea,\n        0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,\n        0xf9, 0xfa\n    ]);\n\n    static std_ac_chrominance_nrcodes = new Uint8Array([\n        0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77\n    ]);\n\n    static std_ac_chrominance_values = new Uint8Array([\n        0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21,\n        0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71,\n        0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,\n        0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0,\n        0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34,\n        0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,\n        0x27, 0x28, 0x29, 0x2a, 0x35, 0x36, 0x37, 0x38,\n        0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48,\n        0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,\n        0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68,\n        0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,\n        0x79, 0x7a, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,\n        0x88, 0x89, 0x8a, 0x92, 0x93, 0x94, 0x95, 0x96,\n        0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5,\n        0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4,\n        0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3,\n        0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2,\n        0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,\n        0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9,\n        0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,\n        0xf9, 0xfa\n    ]);\n\n    static DC_LUMINANCE_HUFFMANCODE = new Uint16Array([\n        0x0000, 0, /* 0 */\n        0x4000, 2, /* 1 */\n        0x6000, 3, /* 2 */\n        0x8000, 3, /* 3 */\n        0xA000, 3, /* 4 */\n        0xC000, 3, /* 5 */\n        0xE000, 3, /* 6 */\n        0xF000, 4, /* 7 */\n        0xF800, 5, /* 8 */\n        0xFC00, 6, /* 9 */\n        0xFE00, 7, /* 10*/\n        0xFF00, 8, /* 11 */\n        0xFFFF, 9, /* 12 */\n    ]);\n\n    static DC_LUMINANCE_HUFFMANCODE_LOW_BYTE = new Uint16Array([\n        0x00, 0, /* 0 */\n        0x00, 2, /* 1 */\n        0x00, 3, /* 2 */\n        0x00, 3, /* 3 */\n        0x00, 3, /* 4 */\n        0x00, 3, /* 5 */\n        0x00, 3, /* 6 */\n        0x00, 4, /* 7 */\n        0x00, 5, /* 8 */\n        0x00, 6, /* 9 */\n        0x00, 7, /* 10*/\n        0x00, 8, /* 11 */\n        0xFF, 9, /* 12 */\n    ]);\n\n    static DC_CHROMINANCE_HUFFMANCODE = new Uint16Array([\n        /* 0 */\n        0x0000, 0,\n        /* 1 */\n        0x4000, 2,\n        /* 2 */\n        0x8000, 2,\n        /* 3 */\n        0xC000, 2,\n        /* 4 */\n        0xE000, 3,\n        /* 5 */\n        0xF000, 4,\n        /* 6 */\n        0xF800, 5,\n        /* 7 */\n        0xFC00, 6,\n        /* 8 */\n        0xFE00, 7,\n        /* 9 */\n        0xFF00, 8,\n        /* 10 */\n        0xFF80, 9,\n        /* 11 */\n        0xFFC0, 10,\n        0xFFFF, 11, /* 12 */\n    ]);\n\n    static DC_CHROMINANCE_HUFFMANCODE_LOW_BYTE = new Uint16Array([\n        /* 0 */\n        0x00, 0,\n        /* 1 */\n        0x00, 2,\n        /* 2 */\n        0x00, 2,\n        /* 3 */\n        0x00, 2,\n        /* 4 */\n        0x00, 3,\n        /* 5 */\n        0x00, 4,\n        /* 6 */\n        0x00, 5,\n        /* 7 */\n        0x00, 6,\n        /* 8 */\n        0x00, 7,\n        /* 9 */\n        0x00, 8,\n        /* 10 */\n        0x80, 9,\n        /* 11 */\n        0xC0, 10,\n        0xFF, 11, /* 12 */\n    ]);\n\n    static AC_LUMINANCE_HUFFMANCODE = new Uint16Array([\n        /* 0 */\n        0x0000, 0,\n        /* 1 */\n        0x4000, 2,\n        /* 2 */\n        0x8000, 2,\n        /* 3 */\n        0xA000, 3,\n        /* 4 */\n        0xB000, 4,\n        /* 5 */\n        0xC000, 4,\n        /* 6 */\n        0xD000, 4,\n        /* 7 */\n        0xD800, 5,\n        /* 8 */\n        0xE000, 5,\n        /* 9 */\n        0xE800, 5,\n        /* 10 */\n        0xEC00, 6,\n        /* 11 */\n        0xF000, 6,\n        /* 12 */\n        0xF200, 7,\n        /* 13 */\n        0xF400, 7,\n        /* 14 */\n        0xF600, 7,\n        /* 15 */\n        0xF800, 7,\n        /* 16 */\n        0xF900, 8,\n        /* 17 */\n        0xFA00, 8,\n        /* 18 */\n        0xFB00, 8,\n        /* 19 */\n        0xFB80, 9,\n        /* 20 */\n        0xFC00, 9,\n        /* 21 */\n        0xFC80, 9,\n        /* 22 */\n        0xFD00, 9,\n        /* 23 */\n        0xFD80, 9,\n        /* 24 */\n        0xFDC0, 10,\n        /* 25 */\n        0xFE00, 10,\n        /* 26 */\n        0xFE40, 10,\n        /* 27 */\n        0xFE80, 10,\n        /* 28 */\n        0xFEC0, 10,\n        /* 29 */\n        0xFEE0, 11,\n        /* 30 */\n        0xFF00, 11,\n        /* 31 */\n        0xFF20, 11,\n        /* 32 */\n        0xFF40, 11,\n        /* 33 */\n        0xFF50, 12,\n        /* 34 */\n        0xFF60, 12,\n        /* 35 */\n        0xFF70, 12,\n        /* 36 */\n        0xFF80, 12,\n        /* 37 */\n        0xFF82, 15,\n        /* 38 */\n        0xFFFF, 16,\n    ]);\n\n    static AC_LUMINANCE_HUFFMANCODE_LOW_BYTE = new Uint16Array([\n        /* 0 */\n        0x00, 0,\n        /* 1 */\n        0x00, 2,\n        /* 2 */\n        0x00, 2,\n        /* 3 */\n        0x00, 3,\n        /* 4 */\n        0x00, 4,\n        /* 5 */\n        0x00, 4,\n        /* 6 */\n        0x00, 4,\n        /* 7 */\n        0x00, 5,\n        /* 8 */\n        0x00, 5,\n        /* 9 */\n        0x00, 5,\n        /* 10 */\n        0x00, 6,\n        /* 11 */\n        0x00, 6,\n        /* 12 */\n        0x00, 7,\n        /* 13 */\n        0x00, 7,\n        /* 14 */\n        0x00, 7,\n        /* 15 */\n        0x00, 7,\n        /* 16 */\n        0x00, 8,\n        /* 17 */\n        0x00, 8,\n        /* 18 */\n        0x00, 8,\n        /* 19 */\n        0x80, 9,\n        /* 20 */\n        0x00, 9,\n        /* 21 */\n        0x80, 9,\n        /* 22 */\n        0x00, 9,\n        /* 23 */\n        0x80, 9,\n        /* 24 */\n        0xC0, 10,\n        /* 25 */\n        0x00, 10,\n        /* 26 */\n        0x40, 10,\n        /* 27 */\n        0x80, 10,\n        /* 28 */\n        0xC0, 10,\n        /* 29 */\n        0xE0, 11,\n        /* 30 */\n        0x00, 11,\n        /* 31 */\n        0x20, 11,\n        /* 32 */\n        0x40, 11,\n        /* 33 */\n        0x50, 12,\n        /* 34 */\n        0x60, 12,\n        /* 35 */\n        0x70, 12,\n        /* 36 */\n        0x80, 12,\n        /* 37 */\n        0x82, 15,\n        /* 38 */\n        0xFF, 16,\n    ]);\n\n    static AC_CHROMINANCE_HUFFMANCODE = new Uint16Array([\n        /* 0 */\n        0x0000, 0,\n        /* 1 */\n        0x4000, 2,\n        /* 2 */\n        0x8000, 2,\n        /* 3 */\n        0xA000, 3,\n        /* 4 */\n        0xB000, 4,\n        /* 5 */\n        0xC000, 4,\n        /* 6 */\n        0xC800, 5,\n        /* 7 */\n        0xD000, 5,\n        /* 8 */\n        0xD800, 5,\n        /* 9 */\n        0xE000, 5,\n        /* 10 */\n        0xE400, 6,\n        /* 11 */\n        0xE800, 6,\n        /* 12 */\n        0xEC00, 6,\n        /* 13 */\n        0xF000, 6,\n        /* 14 */\n        0xF200, 7,\n        /* 15 */\n        0xF400, 7,\n        /* 16 */\n        0xF600, 7,\n        /* 17 */\n        0xF700, 8,\n        /* 18 */\n        0xF800, 8,\n        /* 19 */\n        0xF900, 8,\n        /* 20 */\n        0xFA00, 8,\n        /* 21 */\n        0xFA80, 9,\n        /* 22 */\n        0xFB00, 9,\n        /* 23 */\n        0xFB80, 9,\n        /* 24 */\n        0xFC00, 9,\n        /* 25 */\n        0xFC80, 9,\n        /* 26 */\n        0xFD00, 9,\n        /* 27 */\n        0xFD80, 9,\n        /* 28 */\n        0xFDC0, 10,\n        /* 29 */\n        0xFE00, 10,\n        /* 30 */\n        0xFE40, 10,\n        /* 31 */\n        0xFE80, 10,\n        /* 32 */\n        0xFEC0, 10,\n        /* 33 */\n        0xFEE0, 11,\n        /* 34 */\n        0xFF00, 11,\n        /* 35 */\n        0xFF20, 11,\n        /* 36 */\n        0xFF40, 11,\n        /* 37 */\n        0xFF50, 12,\n        /* 38 */\n        0xFF60, 12,\n        /* 39 */\n        0xFF70, 12,\n        /* 40 */\n        0xFF80, 12,\n        /* 41 */\n        0xFF84, 14,\n        /* 42 */\n        0xFF86, 15,\n        /* 43 */\n        0xFF88, 15,\n        /* 44 */\n        0xFFFF, 16,\n    ]);\n\n    static AC_CHROMINANCE_HUFFMANCODE_LOW_BYTE = new Uint16Array([\n        /* 0 */\n        0x00, 0,\n        /* 1 */\n        0x00, 2,\n        /* 2 */\n        0x00, 2,\n        /* 3 */\n        0x00, 3,\n        /* 4 */\n        0x00, 4,\n        /* 5 */\n        0x00, 4,\n        /* 6 */\n        0x00, 5,\n        /* 7 */\n        0x00, 5,\n        /* 8 */\n        0x00, 5,\n        /* 9 */\n        0x00, 5,\n        /* 10 */\n        0x00, 6,\n        /* 11 */\n        0x00, 6,\n        /* 12 */\n        0x00, 6,\n        /* 13 */\n        0x00, 6,\n        /* 14 */\n        0x00, 7,\n        /* 15 */\n        0x00, 7,\n        /* 16 */\n        0x00, 7,\n        /* 17 */\n        0x00, 8,\n        /* 18 */\n        0x00, 8,\n        /* 19 */\n        0x00, 8,\n        /* 20 */\n        0x00, 8,\n        /* 21 */\n        0x80, 9,\n        /* 22 */\n        0x00, 9,\n        /* 23 */\n        0x80, 9,\n        /* 24 */\n        0x00, 9,\n        /* 25 */\n        0x80, 9,\n        /* 26 */\n        0x00, 9,\n        /* 27 */\n        0x80, 9,\n        /* 28 */\n        0xC0, 10,\n        /* 29 */\n        0x00, 10,\n        /* 30 */\n        0x40, 10,\n        /* 31 */\n        0x80, 10,\n        /* 32 */\n        0xC0, 10,\n        /* 33 */\n        0xE0, 11,\n        /* 34 */\n        0x00, 11,\n        /* 35 */\n        0x20, 11,\n        /* 36 */\n        0x40, 11,\n        /* 37 */\n        0x50, 12,\n        /* 38 */\n        0x60, 12,\n        /* 39 */\n        0x70, 12,\n        /* 40 */\n        0x80, 12,\n        /* 41 */\n        0x84, 14,\n        /* 42 */\n        0x86, 15,\n        /* 43 */\n        0x88, 15,\n        /* 44 */\n        0xFF, 16,\n    ]);\n}\n/*\n * Copyright (C) 2021 Aspeed Tech. Authors\n * Licensed under MPL 2.0 (see LICENSE.txt)\n *\n */\nclass YUV2RGB {\n    static convertYUVtoRGB(mbx, mby, mode420, width, height, YUVTile, YUV, ARGB) {\n        let i, j, pos, m, n, y, cb, cr, pixel_x, pixel_y, temp;\n\n        if (mode420 == 0) { // YUV 444\n            let width_height_mul = width * height * 4;\n            let py = YUVTile;\n            let pcb = YUVTile.subarray(64, 128);\n            let pcr = YUVTile.subarray(128);\n\n            pixel_x = mbx * 8;\n            pixel_y = mby * 8;\n            pos = (pixel_y * width) + pixel_x;\n            temp = width - pixel_x;\n            if ((temp == 0) || (temp > 8))\n                temp = 8;\n\n            for (j = 0; j < 8; j++) {\n                n = pos << 2;\n                m = j << 3;\n                for (i = 0; i < temp; i++, n+=4, m++) {\n                    if (n < width_height_mul) { // point is inside this.FRAME\n                        /* save YUV values for pass 2 */\n                        YUV[(pos + i) * 3] = y = py[m];\n                        YUV[(pos + i) * 3 + 1] = cb = pcb[m];\n                        YUV[(pos + i) * 3 + 2] = cr = pcr[m];\n\n                        ARGB[n] = Math.floor(y + 1.402 * (cr - 128)).clamp(0, 255);\n                        ARGB[n + 1] = Math.floor(y - 0.3441363 * (cb - 128) - (0.71413636 * (cr - 128))).clamp(0, 255);\n                        ARGB[n + 2] = Math.floor(y + 1.772 * (cb - 128)).clamp(0, 255);\n                        //ARGB[n + 3] = 0xff;\n\n                        //console.log(n, this.rangeLimitTable[r], this.rangeLimitTable[g], this.rangeLimitTable[b]);\n                    }\n                }\n\n                pos += width;\n            }\n        } else { // YUV 420\n            let py420 = [];\n            py420[0] = YUVTile.subarray(0, 64); // It's a [ 4 x 64 ] array\n            py420[1] = YUVTile.subarray(64, 128); // It's a [ 4 x 64 ] array\n            py420[2] = YUVTile.subarray(128, 192); // It's a [ 4 x 64 ] array\n            py420[3] = YUVTile.subarray(192, 256); // It's a [ 4 x 64 ] array\n            let pcb = YUVTile.subarray(256, 320);\n            let pcr = YUVTile.subarray(320);\n\n            // Get tile starting pixel position\n            pixel_x = mbx * 16;\n            pixel_y = mby * 16;\n            pos = (pixel_y * width) + pixel_x;\n\n            let index = 0;\n            //static array's\n            let inds = YUV2RGB.inds;\n            let s = YUV2RGB.s;\n            let mArray = YUV2RGB.mArray;\n            // for 800x600 support\n            let jMax = 16;\n            if ((height == 608) && (mby == 37))\n                jMax = 8;\n\n            jMax--;\n            do {// vertical axis\n                n = (pos ) * 4;\n                i = 15; //16 -1\n                do { // horizontal axis\n                    m = mArray[index];\n\n                    y = py420[s[index]][inds[index]];\n                    cb = pcb[m];\n                    cr = pcr[m];\n\n                    ARGB[n] = Math.floor(y + 1.402 * (cr - 128)).clamp(0, 255);\n                    ARGB[n + 1] = Math.floor(y - 0.3441363 * (cb - 128) - (0.71413636 * (cr - 128))).clamp(0, 255);\n                    ARGB[n + 2] = Math.floor(y + 1.772 * (cb - 128)).clamp(0, 255);\n                    //ARGB[n + 3] = 0xff;\n                    index++;\n                    n +=4;\n                } while (i--);\n                pos += width;\n            } while (jMax--);\n        }\n\n    }\n\n    static convertYUVToRGBPass2(mbx, mby, mode420, width, height, YUVTile, YUV, ARGB) {\n        let i, j, pos, m, n, y, cb, cr, pixel_x, pixel_y, temp;\n\n        if (mode420 == 0) {  // YUV 444\n            let width_height_mul = width * height * 4;\n\n            pixel_x = mbx * 8;\n            pixel_y = mby * 8;\n            pos = (pixel_y * width) + pixel_x;\n\n            temp = width - pixel_x;\n            if ((temp == 0) || (temp > 8))\n                temp = 8;\n\n            for (j = 0; j < 8; j++) {\n                n = pos << 2;\n                m = j << 3;\n                for (i = 0; i < temp; i++, n+=4, m++) {\n                    if (n < width_height_mul) { // point is inside this.FRAME\n                        /* get the YUV value */\n                        y = (YUV[(pos + i) * 3] + (YUVTile[m] - 128)).clamp(0, 255);\n                        cb = (YUV[(pos + i) * 3 + 1] + (YUVTile[m + 64] - 128)).clamp(0, 255);\n                        cr = (YUV[(pos + i) * 3 + 2] + (YUVTile[m + 128] - 128)).clamp(0, 255);\n\n                        /* get RGB value from pre-calculated table */\n                        ARGB[n] = Math.floor(y + 1.402 * (cr - 128)).clamp(0, 255);\n                        ARGB[n + 1] = Math.floor(y - 0.3441363 * (cb - 128) - (0.71413636 * (cr - 128))).clamp(0, 255);\n                        ARGB[n + 2] = Math.floor(y + 1.772 * (cb - 128)).clamp(0, 255);\n                        //ARGB[n + 3] = 0xff;\n                    }\n                }\n\n                pos += width;\n            }\n        } else {\n            console.error(\"Receive Pass 2 data in YUV420 mode\");\n        }\n    }\n\n    static inds = new Array (0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,56,57,58,59,60,61,62,63,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,56,57,58,59,60,61,62,63);\n    static s = new Array(0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3);\n    static mArray = new Array(0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20,21,21,22,22,23,23,16,16,17,17,18,18,19,19,20,20,21,21,22,22,23,23,24,24,25,25,26,26,27,27,28,28,29,29,30,30,31,31,24,24,25,25,26,26,27,27,28,28,29,29,30,30,31,31,32,32,33,33,34,34,35,35,36,36,37,37,38,38,39,39,32,32,33,33,34,34,35,35,36,36,37,37,38,38,39,39,40,40,41,41,42,42,43,43,44,44,45,45,46,46,47,47,40,40,41,41,42,42,43,43,44,44,45,45,46,46,47,47,48,48,49,49,50,50,51,51,52,52,53,53,54,54,55,55,48,48,49,49,50,50,51,51,52,52,53,53,54,54,55,55,56,56,57,57,58,58,59,59,60,60,61,61,62,62,63,63,56,56,57,57,58,58,59,59,60,60,61,61,62,62,63,63);\n}\n\n/*\n * Copyright (C) 2021 Aspeed Tech. Authors\n * Licensed under MPL 2.0 (see LICENSE.txt)\n *\n */\n\n\n/**\n * Returns a number whose value is limited to the given range.\n *\n * Example: limit the output of this computation to between 0 and 255\n * (x * 255).clamp(0, 255)\n *\n * @param {Number} min The lower boundary of the output range\n * @param {Number} max The upper boundary of the output range\n * @returns A number in the range [min, max]\n * @type Number\n */\nNumber.prototype.clamp = function(min, max) {\n    return Math.min(Math.max(this, min), max);\n};\n\nclass AspeedJpeg {\n    \"use strict\";\n    constructor() {\n        this._VQ = {\n            Color: [],\n            Index: new Uint8Array(4),\n            BitMapBits: 0,\n        };\n        this._YDC_nr = 0;\n        this._CbDC_nr = 1;\n        this._CrDC_nr = 1;\n        this._YAC_nr = 0;\n        this._CbAC_nr = 1;\n        this._CrAC_nr = 1;\n\n        this._HTDC = [];\n        this._HTAC = [];\n        this._HTDC[0] = HuffmanTable.loadHuffmanTable(HuffmanTable.std_dc_luminance_nrcodes,\n                                                     HuffmanTable.std_dc_luminance_values,\n                                                     HuffmanTable.DC_LUMINANCE_HUFFMANCODE,\n                                                     HuffmanTable.DC_LUMINANCE_HUFFMANCODE_LOW_BYTE);\n        this._HTAC[0] = HuffmanTable.loadHuffmanTable(HuffmanTable.std_ac_luminance_nrcodes,\n                                                     HuffmanTable.std_ac_luminance_values,\n                                                     HuffmanTable.AC_LUMINANCE_HUFFMANCODE,\n                                                     HuffmanTable.AC_LUMINANCE_HUFFMANCODE_LOW_BYTE);\n        this._HTDC[1] = HuffmanTable.loadHuffmanTable(HuffmanTable.std_dc_chrominance_nrcodes,\n                                                     HuffmanTable.std_dc_chrominance_values,\n                                                     HuffmanTable.DC_CHROMINANCE_HUFFMANCODE,\n                                                     HuffmanTable.DC_CHROMINANCE_HUFFMANCODE_LOW_BYTE);\n        this._HTAC[1] = HuffmanTable.loadHuffmanTable(HuffmanTable.std_ac_chrominance_nrcodes,\n                                                     HuffmanTable.std_ac_chrominance_values,\n                                                     HuffmanTable.AC_CHROMINANCE_HUFFMANCODE,\n                                                     HuffmanTable.AC_CHROMINANCE_HUFFMANCODE_LOW_BYTE);\n\n        this._QT = [];\n        this._QT[0] = [];\n        this._QT[1] = [];\n        this._QT[2] = [];\n        this._QT[3] = [];\n\n        this._rangeLimitTable = new Uint8Array(5 * 256 + 128);\n        this._prepare_range_limit_table(this._rangeLimitTable);\n\n        this._YUVData = new Uint8Array(3 * 1920 * 1200);\n        this._DctTable = this._rangeLimitTable.subarray(384);\n\n        this._DCY = new Int16Array(1);\n        this._DCCb = new Int16Array(1);\n        this._DCCr = new Int16Array(1);\n\n        this._block_buf = new Uint8Array(768);\n        this._DCTCoeff = new Int16Array(384);\n\n        this._workspace = new Uint32Array(64);\n\n        this.SCALEFACTOR = 16;\n        this.SCALEFACTORUV = 16;\n        this.ADVANCESCALEFACTOR = 16;\n        this.ADVANCESCALEFACTORUV = 16;\n\n        this._VQ.Index[0] = 0;\n        this._VQ.Index[1] = 1;\n        this._VQ.Index[2] = 2;\n        this._VQ.Index[3] = 3;\n        this._VQ.Color[0] = 0x008080;\n        this._VQ.Color[1] = 0xFF8080;\n        this._VQ.Color[2] = 0x808080;\n        this._VQ.Color[3] = 0xC08080;\n\n        this._firstframe = 1;\n\n        this._selector = 0;\n        this._advance_selector = 0;\n        this._Mapping = 0;\n        this._mode420 = -1;\n\n        this._mbx = 0;\n        this._mby = 0;\n        this._mbwidth = 0;\n        this._mbheight = 0;\n        this._bits = 0;\n    }\n\n    _prepare_range_limit_table(table) {\n        let i = 0;\n\n        /* First segment of \"simple\" table: limit[x] = 0 for x < 0 */\n        table.fill(0, 0, 256);\n        /* Main part of \"simple\" table: limit[x] = x */\n        for (i = 0; i < 256; i++)\n            table[i + 256] = i;\n        /* End of simple table, rest of first half of post-IDCT table */\n\n        table.fill(255, 256 + 256, 256 + 640);\n        /* Second half of post-IDCT table */\n        table.fill(0, 256 + 640, 256 + 1024);\n        for (i = 0; i < 128; i++)\n            table[i + 1280] = i;\n    }\n\n    decode(header, buffer) {\n        if ((this._firstframe == 1) ||\n            (this._selector != header.selector ) ||\n            (this._advance_selector != header.advance_selector)) {\n            this._selector = header.selector;\n            this._advance_selector = header.advance_selector;\n            //console.log(\"update QT. selector \" + header.selector + \" adv_selector \" + header.advance_selector);\n\n            this.loadLuminanceQuantizationTable(this._QT[0], this._selector);\n            this.loadChrominanceQuantizationTable(this._QT[1], this._selector);\n            this.loadPass2LuminanceQuantizationTable(this._QT[2], this._advance_selector);\n            this.loadPass2ChrominanceQuantizationTable(this._QT[3], this._advance_selector);\n            this._firstframe = 0;\n        }\n        this._mode420 = header.mode420;\n        //console.log(\"decode mode420:\", header.mode420, \" width:\", header.width, \" height:\", header.height);\n\n        this._srcbuf = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength + 12);\n        this._index = 2;\n        this._mbx = this._mby = 0;\n        this._bits = 32;\n        this._DCY[0] = this._DCCb[0] = this._DCCr[0] = 0;\n        this._curData = this._srcbuf.getUint32(0, true);\n        this._nextData = this._srcbuf.getUint32(4, true);\n\n        this._width = header.width;\n        this._height = header.height;\n        let moduldDivisor = (this._mode420 == 1) ? 16 : 8;\n        let mask = moduldDivisor - 1;\n\n        this._mbwidth = ((this._width + mask) & ~mask) / moduldDivisor;\n        this._mbheight = ((this._height + mask) & ~mask) / moduldDivisor;\n\n        this._getScratchBuffer(header.width * header.height * 4);\n        this.decodeBuffer(buffer.length);\n    }\n\n    _getScratchBuffer(size) {\n        if (!this.outbuf || (this.outbuf.length < size)) {\n            this.outbuf = new Uint8Array(size);\n            this.outbuf.fill(0xff);\n        }\n        return this.outbuf;\n    }\n\n    decodeBuffer(len) {\n        const VQ_NO_UPDATE_LENGTH = 0x03,\n              JPEG_NO_SKIP_CODE = 0x00,\n              JPEG_NO_SKIP_PASS2_CODE =0x02,\n              JPEG_SKIP_PASS2_CODE =0x0a,\n              LOW_JPEG_NO_SKIP_CODE = 0x04,\n              LOW_JPEG_SKIP_CODE = 0x0c,\n              JPEG_SKIP_CODE = 0x08,\n              FRAME_END_CODE = 0x09,\n              VQ_NO_SKIP_1_COLOR_CODE = 0x05,\n              VQ_NO_SKIP_2_COLOR_CODE = 0x06,\n              VQ_NO_SKIP_4_COLOR_CODE = 0x07,\n              VQ_SKIP_1_COLOR_CODE = 0x0d,\n              VQ_SKIP_2_COLOR_CODE = 0x0e,\n              VQ_SKIP_4_COLOR_CODE = 0x0f;\n        const BLOCK_AST2100_START_LENGTH = 0x04,\n              BLOCK_AST2100_SKIP_LENGTH = 20;\n\n        do {\n            switch (this.currentHeader()) {\n                case JPEG_NO_SKIP_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n                    this.decompressJPEG(this._mbx, this._mby, 0);\n                    this.moveBlockIndex();\n                    break;\n\n                case JPEG_SKIP_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this.decompressJPEG(this._mbx, this._mby, 0);\n                    this.moveBlockIndex();\n                    break;\n\n                case JPEG_NO_SKIP_PASS2_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n                    this.decompressJPEGPass2(this._mbx, this._mby, 2);\n                    this.moveBlockIndex();\n                    break;\n\n                case JPEG_SKIP_PASS2_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this.decompressJPEGPass2(this._mbx, this._mby, 2);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_NO_SKIP_1_COLOR_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n\n                    this._VQ.BitMapBits = 0;\n\n                    this.updateVQColor(0);\n\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_SKIP_1_COLOR_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this._VQ.BitMapBits = 0;\n\n                    this.updateVQColor(0);\n\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_NO_SKIP_2_COLOR_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n                    this._VQ.BitMapBits = 1;\n\n                    this.updateVQColor(0);\n                    this.updateVQColor(1);\n\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_SKIP_2_COLOR_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this._VQ.BitMapBits = 1;\n\n                    this.updateVQColor(0);\n                    this.updateVQColor(1);\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_NO_SKIP_4_COLOR_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n                    this._VQ.BitMapBits = 2;\n\n                    this.updateVQColor(0);\n                    this.updateVQColor(1);\n                    this.updateVQColor(2);\n                    this.updateVQColor(3);\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case VQ_SKIP_4_COLOR_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this._VQ.BitMapBits = 2;\n\n                    this.updateVQColor(0);\n                    this.updateVQColor(1);\n                    this.updateVQColor(2);\n                    this.updateVQColor(3);\n                    this.decompressVQ(this._mbx, this._mby);\n                    this.moveBlockIndex();\n                    break;\n\n                case LOW_JPEG_NO_SKIP_CODE:\n                    this.skipBits(BLOCK_AST2100_START_LENGTH);\n                    this.decompressJPEG(this._mbx, this._mby, 2);\n                    this.moveBlockIndex();\n                    break;\n\n                case LOW_JPEG_SKIP_CODE:\n                    this.updateXY();\n\n                    this.skipBits(BLOCK_AST2100_SKIP_LENGTH);\n                    this.decompressJPEG(this._mbx, this._mby, 2);\n                    this.moveBlockIndex();\n                    break;\n\n                case FRAME_END_CODE:\n                    return;\n\n                default:\n                    this.skipBits(VQ_NO_UPDATE_LENGTH);\n                    this.moveBlockIndex();\n                    break;\n            }\n        } while (this._index < len);\n    }\n\n    // skip lower k-bits to get data\n    showBits(bits) {\n        return (this._curData) >>> (32 - bits);\n    }\n\n    static neg_pow2 = new Int32Array([0,-1,-3,-7,-15,-31,-63,-127,-255,-511,-1023,-2047,-4095,-8191,-16383,-32767]);\n\n    // look & skip\n    getBits(bits) {\n        let signed_wordvalue = this.showBits(bits);\n        if ((1 << (bits - 1) & signed_wordvalue) == 0) {\n            signed_wordvalue += AspeedJpeg.neg_pow2[bits];\n        }\n        this.skipBits(bits);\n        return signed_wordvalue;\n    }\n\n    skipBits(bits) {\n\t\tlet newbits = this._bits;\n\t\tif ((newbits - bits) <= 0) {\n\t\t\tlet data = (this._srcbuf.getUint32(this._index << 2, true) & 0xffffffff);\n\t\t   \tthis._index++;\n\t\t\tthis._curData = (this._curData << bits) | ((this._nextData | data >>> newbits) >>> (32 - bits));\n\t\t\tthis._nextData = data << (bits - newbits);\n\t\t\tthis._bits = 32 + newbits - bits;\n\t\t} else {\n\t\t\tthis._curData = (this._curData << bits) | (this._nextData >>> (32 - bits));\n\t\t\tthis._nextData = this._nextData << bits;\n\t\t\tthis._bits -= bits;\n\t\t}\n\t}\n\n    decompressJPEG(mbx, mby, QT_TableSelection) {\n\t\tthis.decodeHuffmanDataUnit(this._YDC_nr, this._YAC_nr, this._DCY, 0);\n\t\tthis.inverseDCT(0, QT_TableSelection);\n\n\t\tif (this._mode420 == 1) {\n\t\t\tthis.decodeHuffmanDataUnit(this._YDC_nr, this._YAC_nr, this._DCY, 64);\n\t\t\tthis.inverseDCT(64, QT_TableSelection);\n\n\t\t\tthis.decodeHuffmanDataUnit(this._YDC_nr, this._YAC_nr, this._DCY, 128);\n\t\t\tthis.inverseDCT(128, QT_TableSelection);\n\n\t\t\tthis.decodeHuffmanDataUnit(this._YDC_nr, this._YAC_nr, this._DCY, 192);\n\t\t\tthis.inverseDCT(192, QT_TableSelection);\n\n\t\t\tthis.decodeHuffmanDataUnit(this._CbDC_nr, this._CbAC_nr, this._DCCb, 256);\n\t\t\tthis.inverseDCT(256, QT_TableSelection + 1);\n\n\t\t\tthis.decodeHuffmanDataUnit(this._CrDC_nr, this._CrAC_nr, this._DCCr, 320);\n\t\t\tthis.inverseDCT(320, QT_TableSelection + 1);\n\t\t} else {\n\t\t\tthis.decodeHuffmanDataUnit(this._CbDC_nr, this._CbAC_nr, this._DCCb, 64);\n\t\t\tthis.inverseDCT(64, QT_TableSelection + 1);\n\n\t\t\tthis.decodeHuffmanDataUnit(this._CrDC_nr, this._CrAC_nr, this._DCCr, 128);\n\t\t\tthis.inverseDCT(128, QT_TableSelection + 1);\n\t\t}\n\n        YUV2RGB.convertYUVtoRGB(mbx, mby, this._mode420, this._width, this._height, this._block_buf, this._YUVData, this.outbuf);\n\t}\n\n    decompressJPEGPass2(mbx, mby, QT_TableSelection) {\n        this.decodeHuffmanDataUnit(this._YDC_nr, this._YAC_nr, this._DCY, 0);\n        this.inverseDCT(0, QT_TableSelection);\n\n        this.decodeHuffmanDataUnit(this._CbDC_nr, this._CbAC_nr, this._DCCb, 64);\n        this.inverseDCT(64, (QT_TableSelection + 1));\n\n        this.decodeHuffmanDataUnit(this._CrDC_nr, this._CrAC_nr, this._DCCr, 128);\n        this.inverseDCT(128, (QT_TableSelection + 1));\n\n        YUV2RGB.convertYUVToRGBPass2(mbx, mby, this._mode420, this._width, this._height, this._block_buf, this._YUVData, this.outbuf);\n    }\n\n    decompressVQ(mbx, mby) {\n\t\tlet Data = 0;\n\t\tlet count = 0;\n\t\tlet i = 63;\n\t\tlet ptr = this._block_buf;\n\n\t\tlet Color = this._VQ.Color;\n\t\tlet Index = this._VQ.Index;\n\t\tlet BitMapBits = this._VQ.BitMapBits;\n\n\t\tif (BitMapBits == 0) {\n\t\t\tlet rightShift16_0 = (Color[Index[0]] & 0xFF0000) >>> 16;\n\t\t\tlet rightShift8_64 = (Color[Index[0]]  & 0xFF00) >>> 8;\n\t\t\tlet noShift128 =  (Color[Index[0]] & 0xFF);\n\n\t\t\tdo {\n\t\t\t\tptr[count + 0] = rightShift16_0;\n\t\t\t\tptr[count + 64] = rightShift8_64;\n\t\t\t\tptr[count + 128] = noShift128;\n\t\t\t\tcount++;\n\t\t\t} while (i--);\n\t\t} else {\n\t\t\tdo {\n\t\t\t\tData = (this.showBits(BitMapBits));\n\t\t\t\tlet colorData = Color[Index[Data]];\n\t\t\t\tptr[count + 0] = (colorData & 0xFF0000) >>> 16;\n\t\t\t\tptr[count + 64] = (colorData & 0xFF00) >>> 8;\n\t\t\t\tptr[count + 128] = (colorData & 0xFF);\n\t\t\t\tcount++;\n\t\t\t\tthis.skipBits(BitMapBits);\n\t\t\t} while (i--);\n\t\t}\n\n        YUV2RGB.convertYUVtoRGB(mbx, mby, this._mode420, this._width, this._height, this._block_buf, this._YUVData, this.outbuf);\n\t}\n\n    moveBlockIndex() {\n        //console.debug(\"moveBlockIndex start _mbx \" + this._mbx + \" this._mby \" + this._mby);\n        this._mbx++;\n\n        if (this._mbx >= this._mbwidth) {\n            this._mby++;\n            if (this._mby >= this._mbheight)\n                this._mby = 0;\n            this._mbx = 0;\n        }\n    }\n\n    currentHeader() {\n    \tconst BLOCK_HEADER_MASK = 0x0f;\n        return (this._curData >>> 28) & (BLOCK_HEADER_MASK);\n    }\n\n    updateXY() {\n        this._mbx = (this._curData & 0x0FF00000) >>> 20;\n        this._mby = (this._curData & 0x0FF000) >>> 12;\n    }\n\n    chkVQHdr(hdr) {\n    \tconst VQ_HEADER_MASK = 0x01;\n        return ((this._curData >>> 31) & VQ_HEADER_MASK) == hdr;\n    }\n\n    updateVQColor(i) {\n        const VQ_NO_UPDATE_HEADER = 0x00,\n              VQ_NO_UPDATE_LENGTH = 0x03,\n              VQ_UPDATE_LENGTH = 0x1B,\n              VQ_INDEX_MASK = 0x03,\n              VQ_COLOR_MASK = 0xFFFFFF;\n        this._VQ.Index[i] = (this._curData >>> 29) & (VQ_INDEX_MASK);//this.VQindex();\n\n        if (this.chkVQHdr(VQ_NO_UPDATE_HEADER)) {\n            this.skipBits(VQ_NO_UPDATE_LENGTH);\n        } else {\n            this._VQ.Color[this._VQ.Index[i]] = (this._curData >>> 5) & VQ_COLOR_MASK;\n            this.skipBits(VQ_UPDATE_LENGTH);\n        }\n    }\n\n    WORD_hi_lo(hi, lo) {\n        return ((hi << 8) | (lo & 0xff)) & 0xffff;\n    }\n\n    decodeHuffmanDataUnit(DC_nr, AC_nr, pre_DC, pos) {\n\t\tlet nr = 1, k = 0, size_val = 0, count, tmp = 0;\n\t\tlet DCT_coeff = this._DCTCoeff;\n\t\tlet HTDC_DC_nr = this._HTDC[DC_nr];\n\t\tlet HTAC_AC_nr= this._HTAC[AC_nr];\n\n        DCT_coeff.fill(0, pos, pos + 64)\n\n\t\tk = HTDC_DC_nr.len[(this._curData >>> 16) & 0xffff];\n\t\ttmp = this.showBits(k);\n\t\tthis.skipBits(k);\n        size_val = HTDC_DC_nr.V[this.WORD_hi_lo(k, (tmp - HTDC_DC_nr.minor_code[k]))];\n\t\tif (size_val == 0) {\n\t\t\tDCT_coeff[pos] = pre_DC[0];\n\t\t} else {\n\t\t\tpre_DC[0] = DCT_coeff[pos] = pre_DC[0] + this.getBits(size_val);\n\t\t}\n\n\t\tdo {\n\t\t\tk = HTAC_AC_nr.len[(this._curData >>> 16) & 0xffff];\n\t\t\ttmp = this.showBits(k);\n\t\t\tthis.skipBits(k);\n            tmp = HTAC_AC_nr.V[this.WORD_hi_lo(k, (tmp - HTAC_AC_nr.minor_code[k]))];\n\t\t\tsize_val = tmp & 0x0f;\n\t\t\tcount = (tmp >> 4) & 0x0f;\n\t\t\tif (size_val == 0) {\n\t\t\t\tif (count != 0x0f) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t\tnr += 16;\n\t\t\t} else {\n\t\t\t\tnr += count;\n\t\t\t\tDCT_coeff[pos + AspeedJpeg.dezigzag[nr]] = this.getBits(size_val);\n\t\t\t\tnr++;\n\t\t\t}\n\t\t} while (nr < 64);\n\t}\n\n    inverseDCT(index, nBlock) {\n        let inc,\n            incinptr = index,\n            tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, tmp6, tmp7, tmp10, tmp11, tmp12, tmp13, z5, z10, z11, z12, z13;\n\n        let workspace = this._workspace;\n        let QT = this._QT[nBlock];\n        let DCT_coeff = this._DCTCoeff;\n        let YUVTile = this._block_buf;\n\n        //inverseDCR function\n        const FIX_1_082392200 = 277;\n        const FIX_1_414213562 = 362;\n        const FIX_1_847759065 = 473;\n        const FIX_2_613125930 = 669;\n\n        // columns\n        for (inc = 0; inc < 8; inc++, incinptr++) {\n            if (DCT_coeff[incinptr + 8] == 0 && DCT_coeff[incinptr + 16] == 0 &&\n                DCT_coeff[incinptr + 24] == 0 && DCT_coeff[incinptr + 32] == 0 &&\n                DCT_coeff[incinptr + 40] == 0 && DCT_coeff[incinptr + 48] == 0 &&\n                DCT_coeff[incinptr + 56] == 0) {\n                // AC terms all zero\n                workspace[inc + 0] = workspace[inc + 8] = workspace[inc + 16] = workspace[inc + 24] = workspace[inc + 32] = workspace[inc + 40] = workspace[inc + 48] = workspace[inc + 56]= ((QT[inc] * DCT_coeff[incinptr]) >> 16);\n                continue;\n            }\n\n\n            tmp0 = ((QT[inc] * DCT_coeff[incinptr]) >> 16);\n            tmp4 = ((QT[inc + 8] * DCT_coeff[incinptr + 8]) >> 16);\n            tmp1 = ((QT[inc + 16] * DCT_coeff[incinptr + 16]) >> 16);\n            tmp5 = ((QT[inc + 24] * DCT_coeff[incinptr + 24]) >> 16);\n            tmp2 = ((QT[inc + 32] * DCT_coeff[incinptr + 32]) >> 16);\n            tmp6 = ((QT[inc + 40] * DCT_coeff[incinptr + 40]) >> 16);\n            tmp3 = ((QT[inc + 48] * DCT_coeff[incinptr + 48]) >> 16);\n            tmp7 = ((QT[inc + 56] * DCT_coeff[incinptr + 56]) >> 16);\n\n            tmp10 = tmp0 + tmp2; // phase 3\n            tmp11 = tmp0 - tmp2;\n\n            tmp13 = tmp1 + tmp3; // phases 5-3\n            tmp12 = (((tmp1 - tmp3) * (FIX_1_414213562)) >> 8) - tmp13; // 2*c4\n\n            tmp0 = tmp10 + tmp13; // phase 2\n            tmp3 = tmp10 - tmp13;\n            tmp1 = tmp11 + tmp12;\n            tmp2 = tmp11 - tmp12;\n\n            z13 = tmp6 + tmp5; // phase 6\n            z10 = tmp6 - tmp5;\n            z11 = tmp4 + tmp7;\n            z12 = tmp4 - tmp7;\n\n            tmp7 = z11 + z13; // phase 5\n            tmp11 = ((z11 - z13)* (FIX_1_414213562)) >> 8; // 2*c4\n\n            z5 = ((z10 + z12) * (FIX_1_847759065)) >> 8; // 2*c2\n            tmp10 = ((z12 * FIX_1_082392200) >> 8) - z5; // 2*(c2-c6)\n            tmp12 = ((z10 * -FIX_2_613125930) >> 8) + z5; // -2*(c2+c6)\n\n            tmp6 = tmp12 - tmp7; // phase 2\n            tmp5 = tmp11 - tmp6;\n            tmp4 = tmp10 + tmp5;\n\n            workspace[inc] = (tmp0 + tmp7);\n            workspace[inc + 8*1] = (tmp1 + tmp6);\n            workspace[inc + 8*2] = (tmp2 + tmp5);\n            workspace[inc + 8*3] = (tmp3 - tmp4);\n            workspace[inc + 8*4] = (tmp3 + tmp4);\n            workspace[inc + 8*5] = (tmp2 - tmp5);\n            workspace[inc + 8*6] = (tmp1 - tmp6);\n            workspace[inc + 8*7] = (tmp0 - tmp7);\n        }\n\n\n        // rows\n\t\tlet index1 = 0;\n\t\tfor (inc = 0; inc < 64; inc += 8) {\n\n\t\t\t// Even part\n\t\t\ttmp10 = workspace[inc] + workspace[inc + 4];\n\t\t\ttmp11 = workspace[inc] - workspace[inc + 4];\n\n\t\t\ttmp13 = workspace[inc + 2] + workspace[inc + 6];\n\t\t\ttmp12 = (((workspace[inc + 2] - workspace[inc + 6]) * FIX_1_414213562) >> 8) - tmp13;\n\n\t\t\ttmp0 = tmp10 + tmp13;\n\t\t\ttmp3 = tmp10 - tmp13;\n\t\t\ttmp1 = tmp11 + tmp12;\n\t\t\ttmp2 = tmp11 - tmp12;\n\n\t\t\t// Odd part\n\t\t\tz13 = workspace[inc + 5] + workspace[inc + 3];\n\t\t\tz10 = workspace[inc + 5] - workspace[inc + 3];\n\t\t\tz11 = workspace[inc + 1] + workspace[inc + 7];\n\t\t\tz12 = workspace[inc + 1] - workspace[inc + 7];\n\n\t\t\ttmp7 = z11 + z13; // phase 5\n\t\t\ttmp11 = ((z11 - z13) * FIX_1_414213562) >> 8; // 2*c4\n\n\t\t\tz5 = ((z10 + z12) * FIX_1_847759065) >> 8; // 2*c2\n\t\t\ttmp10 = ((z12 * FIX_1_082392200) >> 8) - z5; // 2*(c2-c6)\n\t\t\ttmp12 = ((z10 * -FIX_2_613125930) >> 8 ) + z5; // -2*(c2+c6)\n\n\t\t\ttmp6 = tmp12 - tmp7; // phase 2\n\t\t\ttmp5 = tmp11 - tmp6;\n\t\t\ttmp4 = tmp10 + tmp5;\n\n\t\t\t// Final output stage: scale down by a factor of 8 and range-limit\n\t\t\tindex1 = index + inc;\n\t\t\tYUVTile[index1] = this._DctTable[((tmp0 + tmp7) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 1] = this._DctTable[((tmp1 + tmp6) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 2] = this._DctTable[((tmp2 + tmp5) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 3] = this._DctTable[((tmp3 - tmp4) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 4] = this._DctTable[((tmp3 + tmp4) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 5] = this._DctTable[((tmp2 - tmp5) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 6] = this._DctTable[((tmp1 - tmp6) >> 3) & 1023];\n\t\t\tYUVTile[index1 + 7] = this._DctTable[((tmp0 - tmp7) >> 3) & 1023];\n\t\t}\n\t}\n\n    setQuantizationTable(basic_table, scale_factor, newtable) {\n        let i, temp;\n\n        i = 63;\n        do{\n            temp = (basic_table[i] * 16 / scale_factor).clamp(1, 255);\n            newtable[AspeedJpeg.zigzag[i]] = temp;\n        } while (i--);\n    }\n\n    loadLuminanceQuantizationTable(quant_table, sel) {\n        const scalefactor = [\n            1.0,\n            1.387039845,\n            1.306562965,\n            1.175875602,\n            1.0,\n            0.785694958,\n            0.541196100,\n            0.275899379\n        ];\n        let j, row, col, tempQT = new Uint8Array(64), temp;\n        let std_luminance_qt = [];\n\n        switch (sel) {\n            case 0:\n                std_luminance_qt = AspeedJpeg.Tbl_000Y;\n                break;\n            case 1:\n                std_luminance_qt = AspeedJpeg.Tbl_014Y;\n                break;\n            case 2:\n                std_luminance_qt = AspeedJpeg.Tbl_029Y;\n                break;\n            case 3:\n                std_luminance_qt = AspeedJpeg.Tbl_043Y;\n                break;\n            case 4:\n                std_luminance_qt = AspeedJpeg.Tbl_057Y;\n                break;\n            case 5:\n                std_luminance_qt = AspeedJpeg.Tbl_071Y;\n                break;\n            case 6:\n                std_luminance_qt = AspeedJpeg.Tbl_086Y;\n                break;\n            case 7:\n                std_luminance_qt = AspeedJpeg.Tbl_100Y;\n                break;\n        }\n\n        this.setQuantizationTable(std_luminance_qt, this.SCALEFACTOR, tempQT);\n\n        for (j = 0; j < 64; j++) {\n            quant_table[j] = (tempQT[AspeedJpeg.zigzag[j]] & 0x00FF);\n        }\n\n        for (j = 0, row = 0; row < 8; row++) {\n            for (col = 0; col < 8; col++) {\n                temp = Math.floor(quant_table[j] * scalefactor[row] * scalefactor[col]);\n                quant_table[j] = temp * 65536;\n                j++;\n            }\n        }\n    }\n\n    loadChrominanceQuantizationTable(quant_table, sel) {\n        const scalefactor = [\n            1.0,\n            1.387039845,\n            1.306562965,\n            1.175875602,\n            1.0,\n            0.785694958,\n            0.541196100,\n            0.275899379\n        ];\n        let j, row, col, tempQT = new Uint8Array(64), temp;\n        let std_chrominance_qt = [];\n\n        if (this._Mapping == 1) {\n            switch (sel) {\n                case 0:\n                    std_chrominance_qt = AspeedJpeg.Tbl_000Y;\n                    break;\n                case 1:\n                    std_chrominance_qt = AspeedJpeg.Tbl_014Y;\n                    break;\n                case 2:\n                    std_chrominance_qt = AspeedJpeg.Tbl_029Y;\n                    break;\n                case 3:\n                    std_chrominance_qt = AspeedJpeg.Tbl_043Y;\n                    break;\n                case 4:\n                    std_chrominance_qt = AspeedJpeg.Tbl_057Y;\n                    break;\n                case 5:\n                    std_chrominance_qt = AspeedJpeg.Tbl_071Y;\n                    break;\n                case 6:\n                    std_chrominance_qt = AspeedJpeg.Tbl_086Y;\n                    break;\n                case 7:\n                    std_chrominance_qt = AspeedJpeg.Tbl_100Y;\n                    break;\n            }\n        } else {\n            switch (sel) {\n                case 0:\n                    std_chrominance_qt = AspeedJpeg.Tbl_000UV;\n                    break;\n                case 1:\n                    std_chrominance_qt = AspeedJpeg.Tbl_014UV;\n                    break;\n                case 2:\n                    std_chrominance_qt = AspeedJpeg.Tbl_029UV;\n                    break;\n                case 3:\n                    std_chrominance_qt = AspeedJpeg.Tbl_043UV;\n                    break;\n                case 4:\n                    std_chrominance_qt = AspeedJpeg.Tbl_057UV;\n                    break;\n                case 5:\n                    std_chrominance_qt = AspeedJpeg.Tbl_071UV;\n                    break;\n                case 6:\n                    std_chrominance_qt = AspeedJpeg.Tbl_086UV;\n                    break;\n                case 7:\n                    std_chrominance_qt = AspeedJpeg.Tbl_100UV;\n                    break;\n            }\n        }\n\n        this.setQuantizationTable(std_chrominance_qt, this.SCALEFACTORUV, tempQT);\n\n        for (j = 0; j < 64; j++) {\n            quant_table[j] = (tempQT[AspeedJpeg.zigzag[j]] & 0x00FF);\n        }\n\n        for (j = 0, row = 0; row < 8; row++) {\n            for (col = 0; col < 8; col++) {\n                temp = Math.floor(quant_table[j] * scalefactor[row] * scalefactor[col]);\n                quant_table[j] = temp * 65536;\n                j++;\n            }\n        }\n    }\n\n    loadPass2LuminanceQuantizationTable(quant_table, adv_sel) {\n        const scalefactor = [\n            1.0,\n            1.387039845,\n            1.306562965,\n            1.175875602,\n            1.0,\n            0.785694958,\n            0.541196100,\n            0.275899379\n        ];\n\n        let j, row, col, tempQT = new Uint8Array(64),\n            temp;\n        let std_luminance_qt = [];\n\n        // Load quantization coefficients from JPG file, scale them for DCT and reorder\n        // from zig-zag order\n        switch (adv_sel) {\n            case 0:\n                std_luminance_qt = AspeedJpeg.Tbl_000Y;\n                break;\n            case 1:\n                std_luminance_qt = AspeedJpeg.Tbl_014Y;\n                break;\n            case 2:\n                std_luminance_qt = AspeedJpeg.Tbl_029Y;\n                break;\n            case 3:\n                std_luminance_qt = AspeedJpeg.Tbl_043Y;\n                break;\n            case 4:\n                std_luminance_qt = AspeedJpeg.Tbl_057Y;\n                break;\n            case 5:\n                std_luminance_qt = AspeedJpeg.Tbl_071Y;\n                break;\n            case 6:\n                std_luminance_qt = AspeedJpeg.Tbl_086Y;\n                break;\n            case 7:\n                std_luminance_qt = AspeedJpeg.Tbl_100Y;\n                break;\n        }\n\n        // Note: pass ADVANCE SCALE FACTOR to sub-function in Dual-JPEG\n        this.setQuantizationTable(std_luminance_qt, this.ADVANCESCALEFACTOR, tempQT);\n\n        for (j = 0; j < 64; j++) {\n            quant_table[j] = (tempQT[AspeedJpeg.zigzag[j]] & 0x00FF);\n        }\n\n        for (j = 0, row = 0; row < 8; row++) {\n            for (col = 0; col < 8; col++) {\n                temp = Math.floor(quant_table[j] * scalefactor[row] * scalefactor[col]);\n                quant_table[j] = temp * 65536;\n                j++;\n            }\n        }\n    }\n\n    loadPass2ChrominanceQuantizationTable(quant_table, adv_sel) {\n        const scalefactor = [\n            1.0,\n            1.387039845,\n            1.306562965,\n            1.175875602,\n            1.0,\n            0.785694958,\n            0.541196100,\n            0.275899379\n        ];\n\n        let j, row, col, tempQT = new Uint8Array(64),\n            temp;\n        let std_chrominance_qt = [];\n\n        // Load quantization coefficients from JPG file, scale them for DCT and reorder\n        // from zig-zag order\n        if (this._Mapping == 1) {\n            switch (adv_sel) {\n                case 0:\n                    std_chrominance_qt = AspeedJpeg.Tbl_000Y;\n                    break;\n                case 1:\n                    std_chrominance_qt = AspeedJpeg.Tbl_014Y;\n                    break;\n                case 2:\n                    std_chrominance_qt = AspeedJpeg.Tbl_029Y;\n                    break;\n                case 3:\n                    std_chrominance_qt = AspeedJpeg.Tbl_043Y;\n                    break;\n                case 4:\n                    std_chrominance_qt = AspeedJpeg.Tbl_057Y;\n                    break;\n                case 5:\n                    std_chrominance_qt = AspeedJpeg.Tbl_071Y;\n                    break;\n                case 6:\n                    std_chrominance_qt = AspeedJpeg.Tbl_086Y;\n                    break;\n                case 7:\n                    std_chrominance_qt = AspeedJpeg.Tbl_100Y;\n                    break;\n            }\n        } else {\n            switch (adv_sel) {\n                case 0:\n                    std_chrominance_qt = AspeedJpeg.Tbl_000UV;\n                    break;\n                case 1:\n                    std_chrominance_qt = AspeedJpeg.Tbl_014UV;\n                    break;\n                case 2:\n                    std_chrominance_qt = AspeedJpeg.Tbl_029UV;\n                    break;\n                case 3:\n                    std_chrominance_qt = AspeedJpeg.Tbl_043UV;\n                    break;\n                case 4:\n                    std_chrominance_qt = AspeedJpeg.Tbl_057UV;\n                    break;\n                case 5:\n                    std_chrominance_qt = AspeedJpeg.Tbl_071UV;\n                    break;\n                case 6:\n                    std_chrominance_qt = AspeedJpeg.Tbl_086UV;\n                    break;\n                case 7:\n                    std_chrominance_qt = AspeedJpeg.Tbl_100UV;\n                    break;\n            }\n        }\n\n        // Note: pass ADVANCE SCALE FACTOR to sub-function in Dual-JPEG\n        this.setQuantizationTable(std_chrominance_qt, this.ADVANCESCALEFACTORUV, tempQT);\n\n        for (j = 0; j < 64; j++) {\n            quant_table[j] = (tempQT[AspeedJpeg.zigzag[j]] & 0x00FF);\n        }\n\n        for (j = 0, row = 0; row < 8; row++) {\n            for (col = 0; col < 8; col++) {\n                temp = Math.floor(quant_table[j] * scalefactor[row] * scalefactor[col]);\n                quant_table[j] = temp * 65536;\n                j++;\n            }\n        }\n    }\n\n    static zigzag = new Uint8Array([\n        0, 1, 5, 6,14,15,27,28,\n        2, 4, 7,13,16,26,29,42,\n        3, 8,12,17,25,30,41,43,\n        9,11,18,24,31,40,44,53,\n       10,19,23,32,39,45,52,54,\n       20,22,33,38,46,51,55,60,\n       21,34,37,47,50,56,59,61,\n       35,36,48,49,57,58,62,63\n    ]);\n\n    static dezigzag = new Uint8Array([\n         0,\n         1,  8,\n        16,  9,  2,\n         3, 10, 17, 24,\n        32, 25, 18, 11, 4,\n         5, 12, 19, 26, 33, 40,\n        48, 41, 34, 27, 20, 13,  6,\n         7, 14, 21, 28, 35, 42, 49, 56,\n        57, 50, 43, 36, 29, 22, 15,\n        23, 30, 37, 44, 51, 58,\n        59, 52, 45, 38, 31,\n        39, 46, 53, 60,\n        61, 54, 47,\n        55, 62,\n        63,\n        // let corrupt input sample past end\n        63, 63, 63, 63, 63, 63, 63, 63,\n        63, 63, 63, 63, 63, 63, 63\n    ]);\n\n    static Tbl_100Y = new Uint8Array([\n        2, 1, 1, 2, 3, 5, 6, 7,\n        1, 1, 1, 2, 3, 7, 7, 6,\n        1, 1, 2, 3, 5, 7, 8, 7,\n        1, 2, 2, 3, 6, 10, 10, 7,\n        2, 2, 4, 7, 8, 13, 12, 9,\n        3, 4, 6, 8, 10, 13, 14, 11,\n        6, 8, 9, 10, 12, 15, 15, 12,\n        9, 11, 11, 12, 14, 12, 12, 12\n    ]);\n\n    static Tbl_100UV = new Uint8Array([\n        3, 3, 4, 8, 18, 18, 18, 18,\n        3, 3, 4, 12, 18, 18, 18, 18,\n        4, 4, 10, 18, 18, 18, 18, 18,\n        8, 12, 18, 18, 18, 18, 18, 18,\n        18, 18, 18, 18, 18, 18, 18, 18,\n        18, 18, 18, 18, 18, 18, 18, 18,\n        18, 18, 18, 18, 18, 18, 18, 18,\n        18, 18, 18, 18, 18, 18, 18, 18\n    ]);\n\n    static Tbl_086Y = new Uint8Array([\n        3, 2, 1, 3, 4, 7, 9, 11,\n        2, 2, 2, 3, 4, 10, 11, 10,\n        2, 2, 3, 4, 7, 10, 12, 10,\n        2, 3, 4, 5, 9, 16, 15, 11,\n        3, 4, 6, 10, 12, 20, 19, 14,\n        4, 6, 10, 12, 15, 19, 21, 17,\n        9, 12, 14, 16, 19, 22, 22, 18,\n        13, 17, 17, 18, 21, 18, 19, 18\n    ]);\n\n    static Tbl_086UV = new Uint8Array([\n        4, 5, 6, 13, 27, 27, 27, 27,\n        5, 5, 7, 18, 27, 27, 27, 27,\n        6, 7, 15, 27, 27, 27, 27, 27,\n        13, 18, 27, 27, 27, 27, 27, 27,\n        27, 27, 27, 27, 27, 27, 27, 27,\n        27, 27, 27, 27, 27, 27, 27, 27,\n        27, 27, 27, 27, 27, 27, 27, 27,\n        27, 27, 27, 27, 27, 27, 27, 27\n    ]);\n\n    static Tbl_071Y = new Uint8Array([\n        6, 4, 3, 6, 9, 15, 19, 22,\n        4, 4, 5, 7, 9, 21, 22, 20,\n        5, 4, 6, 9, 15, 21, 25, 21,\n        5, 6, 8, 10, 19, 32, 30, 23,\n        6, 8, 13, 21, 25, 40, 38, 28,\n        9, 13, 20, 24, 30, 39, 42, 34,\n        18, 24, 29, 32, 38, 45, 45, 37,\n        27, 34, 35, 36, 42, 37, 38, 37\n    ]);\n\n    static Tbl_071UV = new Uint8Array([\n        9, 10, 13, 26, 55, 55, 55, 55,\n        10, 11, 14, 37, 55, 55, 55, 55,\n        13, 14, 31, 55, 55, 55, 55, 55,\n        26, 37, 55, 55, 55, 55, 55, 55,\n        55, 55, 55, 55, 55, 55, 55, 55,\n        55, 55, 55, 55, 55, 55, 55, 55,\n        55, 55, 55, 55, 55, 55, 55, 55,\n        55, 55, 55, 55, 55, 55, 55, 55\n    ]);\n\n    static Tbl_057Y = new Uint8Array([\n        9, 6, 5, 9, 13, 22, 28, 34,\n        6, 6, 7, 10, 14, 32, 33, 30,\n        7, 7, 9, 13, 22, 32, 38, 31,\n        7, 9, 12, 16, 28, 48, 45, 34,\n        10, 12, 20, 31, 38, 61, 57, 43,\n        13, 19, 30, 36, 45, 58, 63, 51,\n        27, 36, 43, 48, 57, 68, 67, 56,\n        40, 51, 53, 55, 63, 56, 57, 55\n    ]);\n\n    static Tbl_057UV = new Uint8Array([\n        13, 14, 19, 38, 80, 80, 80, 80,\n        14, 17, 21, 53, 80, 80, 80, 80,\n        19, 21, 45, 80, 80, 80, 80, 80,\n        38, 53, 80, 80, 80, 80, 80, 80,\n        80, 80, 80, 80, 80, 80, 80, 80,\n        80, 80, 80, 80, 80, 80, 80, 80,\n        80, 80, 80, 80, 80, 80, 80, 80,\n        80, 80, 80, 80, 80, 80, 80, 80\n    ]);\n\n    static Tbl_043Y = new Uint8Array([\n        11, 7, 7, 11, 17, 28, 36, 43,\n        8, 8, 10, 13, 18, 41, 43, 39,\n        10, 9, 11, 17, 28, 40, 49, 40,\n        10, 12, 15, 20, 36, 62, 57, 44,\n        12, 15, 26, 40, 48, 78, 74, 55,\n        17, 25, 39, 46, 58, 74, 81, 66,\n        35, 46, 56, 62, 74, 86, 86, 72,\n        51, 66, 68, 70, 80, 71, 74, 71\n    ]);\n\n    static Tbl_043UV = new Uint8Array([\n        18, 19, 26, 51, 108, 108, 108, 108,\n        19, 22, 28, 72, 108, 108, 108, 108,\n        26, 28, 61, 108, 108, 108, 108, 108,\n        51, 72, 108, 108, 108, 108, 108, 108,\n        108, 108, 108, 108, 108, 108, 108, 108,\n        108, 108, 108, 108, 108, 108, 108, 108,\n        108, 108, 108, 108, 108, 108, 108, 108,\n        108, 108, 108, 108, 108, 108, 108, 108\n    ]);\n\n    static Tbl_029Y = new Uint8Array([\n        14, 9, 9, 14, 21, 36, 46, 55,\n        10, 10, 12, 17, 23, 52, 54, 49,\n        12, 11, 14, 21, 36, 51, 62, 50,\n        12, 15, 19, 26, 46, 78, 72, 56,\n        16, 19, 33, 50, 61, 98, 93, 69,\n        21, 31, 49, 58, 73, 94, 102, 83,\n        44, 58, 70, 78, 93, 109, 108, 91,\n        65, 83, 86, 88, 101, 90, 93, 89\n    ]);\n\n    static Tbl_029UV = new Uint8Array([\n        22, 24, 32, 63, 133, 133, 133, 133,\n        24, 28, 34, 88, 133, 133, 133, 133,\n        32, 34, 75, 133, 133, 133, 133, 133,\n        63, 88, 133, 133, 133, 133, 133, 133,\n        133, 133, 133, 133, 133, 133, 133, 133,\n        133, 133, 133, 133, 133, 133, 133, 133,\n        133, 133, 133, 133, 133, 133, 133, 133,\n        133, 133, 133, 133, 133, 133, 133, 133\n    ]);\n\n    static Tbl_014Y = new Uint8Array([\n        17, 12, 10, 17, 26, 43, 55, 66,\n        13, 13, 15, 20, 28, 63, 65, 60,\n        15, 14, 17, 26, 43, 62, 75, 61,\n        15, 18, 24, 31, 55, 95, 87, 67,\n        19, 24, 40, 61, 74, 119, 112, 84,\n        26, 38, 60, 70, 88, 113, 123, 100,\n        53, 70, 85, 95, 112, 132, 131, 110,\n        78, 100, 103, 107, 122, 109, 112, 108\n    ]);\n\n    static Tbl_014UV = new Uint8Array([\n        27, 29, 39, 76, 160, 160, 160, 160,\n        29, 34, 42, 107, 160, 160, 160, 160,\n        39, 42, 91, 160, 160, 160, 160, 160,\n        76, 107, 160, 160, 160, 160, 160, 160,\n        160, 160, 160, 160, 160, 160, 160, 160,\n        160, 160, 160, 160, 160, 160, 160, 160,\n        160, 160, 160, 160, 160, 160, 160, 160,\n        160, 160, 160, 160, 160, 160, 160, 160\n    ]);\n\n    static Tbl_000Y = new Uint8Array([\n        20, 13, 12, 20, 30, 50, 63, 76,\n        15, 15, 17, 23, 32, 72, 75, 68,\n        17, 16, 20, 30, 50, 71, 86, 70,\n        17, 21, 27, 36, 63, 108, 100, 77,\n        22, 27, 46, 70, 85, 136, 128, 96,\n        30, 43, 68, 80, 101, 130, 141, 115,\n        61, 80, 97, 108, 128, 151, 150, 126,\n        90, 115, 118, 122, 140, 125, 128, 123\n    ]);\n\n    static Tbl_000UV = new Uint8Array([\n        31, 33, 45, 88, 185, 185, 185, 185,\n        33, 39, 48, 123, 185, 185, 185, 185,\n        45, 48, 105, 185, 185, 185, 185, 185,\n        88, 123, 185, 185, 185, 185, 185, 185,\n        185, 185, 185, 185, 185, 185, 185, 185,\n        185, 185, 185, 185, 185, 185, 185, 185,\n        185, 185, 185, 185, 185, 185, 185, 185,\n        185, 185, 185, 185, 185, 185, 185, 185\n    ]);\n}\nconst invalid=s=>{throw Error(s)}\nconst view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength)\nlet decoder=null,geometry='',count=0,parts=0,changes=0\nconst limit=8*1024*1024\nlet scratch=null\nfunction frame(b,spare){\n if(b.length<86||b.length>limit)invalid('Frame length out of range')\n const v=view(b),w=v.getUint16(13,true),h=v.getUint16(15,true),mode=b[55],len=v.getUint32(69,true)\n if(b[53])invalid('Additional video payload encryption is unsupported')\n if(w<8||h<8||w>2048||h>1536||w*h>2359296)invalid('Unsupported frame dimensions')\n if(len!==b.length-86||len<8||len%4)invalid('Compressed data length mismatch')\n if(mode>1||b[44]>11||b[47]>11)invalid('Unknown sampling mode or quantization table')\n count++\n const key=[w,h,mode,b[45]].join(',')\n if(key!==geometry){decoder=new AspeedJpeg();geometry=key;changes++}\n decoder._Mapping=b[45]\n const hdr={width:w,height:h,mode420:mode,selector:b[44],advance_selector:b[47]}\n if(!scratch||scratch.length<len+12)scratch=new Uint8Array(len+12)\n const c=scratch;c.set(b.subarray(86));c.fill(0,len,len+12)\n decoder.decode(hdr,c.subarray(0,len))\n const size=w*h*4,rgba=spare?.byteLength===size?new Uint8Array(spare):new Uint8Array(size)\n // The decoder retains its own reference frame for deltas. Only the display copy travels.\n rgba.set(decoder.outbuf.subarray(0,size))\n if(scratch.length>1048576)scratch=null\n postMessage({w,h,count,mode,parts,changes,pixels:rgba.buffer,recycle:b.buffer},[rgba.buffer,b.buffer])\n}\nself.onmessage=e=>{\n try{\n  if(e.data.kind==='clear'){scratch=null;decoder=null;geometry='';return}\n  frame(new Uint8Array(e.data.b,0,e.data.length),e.data.pixels)\n }catch(err){postMessage({error:err instanceof RangeError?'Video decoder exceeded frame bounds':err.message})}\n}\n\n";
+'use strict'
+// Only the explicitly focused canvas sends keyboard events. This code never
+// reads input fields or the clipboard. Keep all HID state in memory.
+function makeControls(screen,$,post,describe){
+ const area=$('consoleArea'),toggle=$('capture'),bar=$('controlBar'),label=$('state')
+ let info=null,visible=false,sid=null,generation=0,arming=false,notice=''
+ let wanted=false,offWindow=false,waiting=false
+ function focused(){return !document.hidden&&!offWindow&&document.hasFocus()}
+ function eligible(){return wanted&&visible&&info&&!info.notice&&focused()}
+ const keymap={Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,Minus:45,Equal:46,
+  BracketLeft:47,BracketRight:48,Backslash:49,Semicolon:51,Quote:52,Backquote:53,Comma:54,
+  Period:55,Slash:56,CapsLock:57,PrintScreen:70,ScrollLock:71,Pause:72,Insert:73,Home:74,
+  PageUp:75,Delete:76,End:77,PageDown:78,ArrowRight:79,ArrowLeft:80,ArrowDown:81,ArrowUp:82,
+  NumLock:83,NumpadDivide:84,NumpadMultiply:85,NumpadSubtract:86,NumpadAdd:87,NumpadEnter:88,
+  Numpad0:98,NumpadDecimal:99,IntlBackslash:100,ContextMenu:101,Digit0:39}
+ for(let n=0;n<26;n++)keymap['Key'+String.fromCharCode(65+n)]=4+n
+ for(let n=1;n<=9;n++){keymap['Digit'+n]=29+n;keymap['Numpad'+n]=88+n}
+ for(let n=1;n<=12;n++)keymap['F'+n]=57+n
+ const mods={ControlLeft:1,ShiftLeft:2,AltLeft:4,ControlRight:16,ShiftRight:32,AltRight:64}
+ const held=new Set()
+ function mouseName(){return info?.mouse===2?'Absolute mouse':info?.mouse===1?'Relative mouse':'Keyboard only · Unknown mouse mode'}
+ function ui(){
+  bar.hidden=!visible||!info
+  const k=Boolean(sid)
+  area.classList.toggle('on',k)
+  toggle.disabled=!visible||!info||Boolean(info.notice)
+  toggle.textContent=wanted?'Release input':info&&![1,2].includes(info.mouse)?'Enable keyboard':'Enable input'
+  toggle.setAttribute('aria-pressed',String(k))
+  $('hotkeys').hidden=!k;if(!k)keyPanel(false)
+  label.textContent=info?.notice||notice||(k?'In control · '+mouseName()+' · Esc to release':arming?'Enabling input…':wanted?'Paused · Focus the display to resume':'View only · Input disabled')
+  label.className=notice||info?.notice?'warn':''
+ }
+ function request(s,action,fields={},keep=false){
+  return post('input',{input:{view:s.view,ticket:s.ticket,action,...fields}},undefined,keep)
+ }
+ function release(msg='',resume=false){
+  if(!resume)wanted=false
+  generation++;arming=false
+  const prev=sid
+  sid=null;notice=msg;held.clear()
+  if(prev){
+   clearInterval(prev.timer)
+   prev.queue.length=0
+   if(prev.ticket)request(prev,'release',{},true).catch(()=>{})
+  }
+  ui()
+ }
+ async function pump(s){
+  if(s.sending)return
+  s.sending=true
+  try{
+   while(s===sid&&s.queue.length){
+    const a=s.queue.shift()
+    await request(s,a.action,a.fields)
+
+   }
+  }catch(e){if(s===sid)release(describe(e))}
+  finally{s.sending=false}
+ }
+ function send(action,fields={},motion=false){
+  const s=sid
+  if(!s)return
+  if(s.queue.length>=64){release('Input released due to high latency.');return}
+  if(motion&&info.mouse===2&&s.queue.at(-1)?.motion)s.queue.pop()
+  s.queue.push({action,fields,motion});pump(s)
+ }
+ async function arm(){
+  if(!eligible()||sid||waiting)return
+  const id=++generation
+  arming=waiting=true;notice='';ui()
+  const s={view:info.view,ticket:'',queue:[],buttons:0,point:null,pointer:null}
+  try{
+   const ack=await request(s,'enable')
+   if(!ack.ticket)throw Error('Invalid input authorization.')
+   s.ticket=ack.ticket
+   if(generation!==id||!eligible()){
+    // The service accepts only one ticket. Revoke a late grant before retrying.
+    await request(s,'release',{},true).catch(()=>{});return
+   }
+   sid=s
+   s.timer=setInterval(()=>{if(sid===s&&!s.sending)send('pulse')},850)
+   screen.focus({preventScroll:true})
+   if(document.activeElement!==screen)release('Enable input again.')
+  }catch(err){if(generation===id)release(describe(err))}
+  finally{
+   waiting=false
+   if(generation===id){arming=false;ui()}
+   else if(eligible())arm()
+  }
+ }
+ toggle.onclick=e=>{
+  if(!e.isTrusted)return
+  if(wanted){release();return}
+  if(!visible||!info||info.notice||document.hidden)return
+  wanted=true;offWindow=false;arm()
+ }
+ function keys(){
+  let mask=0
+  const usages=[]
+  for(const c of held){if(mods[c])mask|=mods[c];else if(keymap[c])usages.push(keymap[c])}
+  if(usages.length>6){release('More than six keys pressed. All keys released.');return}
+  send('keys',{mods:mask,keys:usages})
+ }
+ function keyEvent(e){
+  if(!sid||!eligible()||!e.isTrusted||document.activeElement!==screen)return
+  if(e.code==='Escape')return
+  if(e.metaKey||e.code.startsWith('Meta')){
+   if(held.size){held.clear();keys()}
+   return
+  }
+  if(e.isComposing){release('Input paused during text composition.');return}
+  if(!Object.hasOwn(keymap,e.code)&&!Object.hasOwn(mods,e.code))return
+  e.preventDefault()
+  if(e.type==='keydown'){
+   if(e.repeat||held.has(e.code))return
+   held.add(e.code)
+  }else if(!held.delete(e.code))return
+  keys()
+ }
+ screen.addEventListener('keydown',keyEvent)
+ screen.addEventListener('keyup',keyEvent)
+ $('hotkeys').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()})
+ $('hotkeys').addEventListener('click',e=>{
+  const code=e.target.closest('button')?.dataset.key
+  if(!sid||!eligible()||!e.isTrusted||held.size||!Object.hasOwn(keymap,code))return
+  screen.focus({preventScroll:true})
+  held.add(code);keys();held.clear();keys()
+ })
+ function pos(e,clamp=false){
+  const rect=screen.getBoundingClientRect()
+  const scale=Math.min(rect.width/screen.width,rect.height/screen.height)
+  if(!scale)return null
+  const x=(e.clientX-rect.left-rect.width/2)/(screen.width*scale)+.5
+  const y=(e.clientY-rect.top-rect.height/2)/(screen.height*scale)+.5
+  if(!clamp&&(x<0||x>1||y<0||y>1))return null
+  return [x,y].map(n=>Math.max(0,Math.min(1,n)))
+ }
+ function pointer(e){
+  if(!sid||!eligible()||!e.isTrusted||![1,2].includes(info.mouse)||e.isPrimary===false)return
+  if(sid.pointer!==null&&e.pointerId!==undefined&&e.pointerId!==sid.pointer)return
+  const down=e.type==='pointerdown',up=e.type==='pointerup',scroll=e.type==='wheel'
+  const p=pos(e,Boolean(sid.buttons))
+  if(!p){sid.point=null;return}
+  if(scroll&&!e.deltaY)return
+  if(e.type==='pointermove'&&!sid.buttons&&e.buttons)return
+  if(down){
+   if(e.button<0||e.button>2)return
+   screen.focus({preventScroll:true})
+   sid.pointer=e.pointerId
+   try{screen.setPointerCapture(e.pointerId)}catch{release();return}
+  }
+  e.preventDefault()
+  const wheel=scroll?-Math.sign(e.deltaY):0
+  const buttons=scroll?sid.buttons:up?0:e.buttons&7
+  const move=!scroll&&!down&&!up&&buttons===sid.buttons
+  let x=0,y=0
+  if(info.mouse===2){x=Math.round(p[0]*32767);y=Math.round(p[1]*32767)}
+  else if(sid.point&&!scroll){
+   const delta=(i,dim)=>Math.max(-127,Math.min(127,Math.round((p[i]-sid.point[i])*dim)))
+   x=delta(0,screen.width);y=delta(1,screen.height)
+  }
+  sid.point=p;sid.buttons=buttons
+  if(up)sid.pointer=null
+  if(move&&info.mouse===1&&!x&&!y)return
+  send('mouse',{buttons,x,y,wheel},move)
+ }
+ for(const t of ['pointerdown','pointermove','pointerup','wheel'])screen.addEventListener(t,pointer,{passive:false})
+ screen.oncontextmenu=e=>{if(sid)e.preventDefault()}
+ screen.onpointerleave=()=>{if(sid&&!sid.buttons)sid.point=null}
+ screen.onlostpointercapture=()=>{if(sid?.buttons)release()}
+ screen.onpointercancel=()=>{if(sid)release()}
+ const pause=()=>{if(sid||arming)release('',true)}
+ const background=()=>{offWindow=true;pause()}
+ const foreground=()=>{if(!document.hidden&&document.hasFocus()){offWindow=false;arm()}}
+ window.addEventListener('blur',background)
+ window.addEventListener('focus',foreground)
+ window.addEventListener('pagehide',()=>release())
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)background();else foreground()})
+ window.addEventListener('keydown',e=>{
+  if(e.isTrusted&&e.code==='Escape'&&wanted){e.preventDefault();release()}
+ },true)
+ // Keep the canvas focused when pressing a toolbar button. Never forward
+ // shortcuts typed on a diagnostic, a browser control, or another page.
+ for(const id of ['capture','expand','leaveFull']){
+  $(id).addEventListener('pointerdown',e=>{if(sid)e.preventDefault()})
+ }
+ document.addEventListener('focusin',e=>{
+  if(e.target!==screen&&!$('controlBar').contains(e.target)&&e.target!==$('expand')&&wanted)release()
+ })
+ screen.addEventListener('blur',e=>{
+  if(e.relatedTarget&&!$('controlBar').contains(e.relatedTarget)&&e.relatedTarget!==$('expand'))release()
+  else if(!document.hasFocus())background()
+  else if(!e.relatedTarget&&sid)queueMicrotask(()=>{if(sid&&focused()&&document.activeElement===document.body)screen.focus({preventScroll:true})})
+ })
+ document.addEventListener('fullscreenchange',()=>{
+  $('leaveFull').hidden=!document.fullscreenElement
+  if(sid&&focused())screen.focus({preventScroll:true})
+ })
+ $('leaveFull').onclick=()=>{document.exitFullscreen().catch(()=>{})}
+ return {
+  start(control){wanted=control;offWindow=false;ui()},
+  info(data){
+   if(info&&(info.view!==data.view||info.mouse!==data.mouse||data.notice!==info.notice))release('',!data.notice&&!info.notice&&data.mouse!==info.mouse)
+   if(data.notice)wanted=false
+   info=data;ui();arm()
+  },
+  ready(){if(!visible){visible=true;ui();arm()}},
+  resize(){if(visible){visible=false;pause()}},
+  expire(){if(sid)sid.ticket=0;release('Input keepalive timed out. Enable input again.')},
+  clear(keep=false){
+   visible=false;info=null;release('',keep)
+
+  }
+ }
+}
+
+'use strict'
+const $=id=>document.getElementById(id)
+const unsupported=location.protocol!=='http:'
+const validHost=location.protocol==='http:'&&!location.port&&/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(location.hostname)&&location.hostname.split('.').every(o=>Number(o)<=255&&String(Number(o))===o)
+const endpoint=validHost?'ws://'+location.hostname+':17578':''
+const lockdown=document.createElement('meta')
+lockdown.httpEquiv='Content-Security-Policy'
+lockdown.content="default-src 'none'; "+document.querySelector('meta[http-equiv="Content-Security-Policy"]').content+"; connect-src "+(endpoint?endpoint:"'none'")
+document.head.appendChild(lockdown)
+const transport='HTTP / WS'
+$('privacy').textContent=unsupported?'Unavailable':'HTTP · Unencrypted'
+$('privacy').title=unsupported?'Open KVM from the management page.':'Video and input are unencrypted. Use only on an isolated management network.'
+$('privacy').classList.remove('pending')
+let active=null
+function describe(e){return String(e?.message||'Connection failed')}
+function access(){
+ if(!endpoint||window.top!==window.self)return ''
+ try{
+  const app=window.opener?.top
+  if(!app||app.closed||app.location.origin!==location.origin||!app.user?.isKVM())return ''
+  const token=app.user.CSRFtoken
+  return typeof token==='string'&&token.length>0&&token.length<=256?token:''
+ }catch{return ''}
+}
+function stage(msg,bad=false){$('stage').textContent=msg;$('stage').className=bad?'warn':''}
+const canvas=$('screen'),ctx=canvas.getContext('2d')
+const controls=makeControls(canvas,$,(_,body)=>active?.sendInput?.(body.input)??Promise.reject(Error('Connection closed.')),describe)
+const errors={40:'Incomplete session confirmation from the BMC.',41:'The BMC web service could not confirm the session. Check your sign-in status.',42:'KVM access denied or the session identity changed.',43:'Unable to read KVM settings.',44:'The dedicated KVM service must be enabled.',45:'This version does not support the current port or encryption settings. Keep the security settings unchanged.',46:'The BMC video authorization service did not respond.',47:'No valid video credentials received.',48:'The BMC KVM loopback port is unavailable.',49:'Unexpected internal BMC address.',21:'No ASMB8 greeting received. Check the KVM service and session count.',23:'Could not send the video session request.',24:'Authorization timed out or the connection closed.',25:'The BMC ended the session.',26:'The BMC denied video access. Check account permissions.',27:'Could not confirm video authorization.',28:'Could not request a full frame.',30:'No complete frame received. Check host power and onboard VGA.',31:'Video stream interrupted or idle for too long.',32:'The BMC ended the preview.',33:'Invalid video chunk length.',34:'Invalid chunk sequence or frame size.',35:'Video header too short.',36:'Video payload encryption is unsupported in this mode.',37:'Browser processing timed out. Preview stopped.'}
+let stats=null,attempts=0
+// The optional 16-byte error report contains only enums, timing and counts.
+// Two-byte replies from earlier bridges remain valid.
+function rpcReport(b,v){
+ if(b.length!==16||b[2]!==10||![41,43,46].includes(b[1])||b[6]!==0||b[7]>1)return null
+ const op=['','role','KVM settings','mouse mode','video credentials'][b[3]]
+ const phase=['','TCP connect',null,'send request','first byte','headers','response body','HTTP response','session status'][b[4]]
+ const reason=['','I/O error','timeout',null,'unexpected status','invalid response','incomplete response','unconfirmed status'][b[5]]
+ if(!op||!phase||!reason)return null
+ const status=v.getUint16(8,true),ms=v.getUint16(10,true),bytes=v.getUint16(12,true),first=v.getUint16(14,true)
+ const route='HTTP 80'+' · '+(b[7]?'review':'initial')+' · '+op
+ const cause=phase+' · '+reason+(status?' · HTTP '+status:'')+' · '+ms+' ms'
+ return {brief:phase+' · '+reason,full:'BMC RPC · '+route+'\n'+cause+' · '+bytes+' B · First byte '+(first===65535?'not received':first+' ms')}
+}
+function summary(){
+ if(!stats)return ''
+ const d=stats
+ return ['ASMB12-iKVM 2.2 RC13 · '+transport+' · '+d.at,
+ 'Preview #'+attempts+' · '+d.reason+' · '+(d.ws?(active?'WebSocket connected':'WebSocket closed after upgrade'):'WebSocket not established'),
+ 'Authorization '+(d.grant??'—')+' ms · Video wait '+(d.wait??'—')+' ms · First frame render '+(d.paint??'—')+' ms · No-signal events '+(d.blanks||0),
+ 'Time to first frame '+(d.first?d.first+' ms':'—')+' · '+(d.size||'—')+' · '+d.frames+(d.frames===1?' frame':' frames')+' · '+d.blocks+(d.blocks===1?' chunk':' chunks')+' · '+Math.ceil(d.bytes/1024)+' KiB',
+ 'Mouse mode '+d.mouse+' · Keyboard '+d.keys+' · Mouse '+d.pointer+' · Last input acknowledgment '+(d.ack?d.ack+' ms':'—')+' · Releases '+d.release].join('\n')+(d.initial?'\n'+d.initial:'')+(d.review?'\n'+d.review:'')+(d.rpc?'\n'+d.rpc.full:'')
+}
+let lastStats=0
+function showStats(frequent=false){
+ if(frequent&&(!$('metrics').open||performance.now()-lastStats<250))return
+ lastStats=performance.now()
+ $('metrics').hidden=!stats
+ if(stats)$('metricsText').textContent=summary()
+}
+$('metrics').ontoggle=()=>{if($('metrics').open)showStats()}
+$('copyStats').onclick=async()=>{
+ showStats()
+ try{await navigator.clipboard.writeText(summary());$('copyStats').textContent='Copied'}
+ catch{const sel=getSelection(),r=document.createRange();r.selectNodeContents($('metricsText'));sel.removeAllRanges();sel.addRange(r);$('copyStats').textContent='Selected for copying'}
+}
+function blank(keep=false){controls.clear(keep);canvas.hidden=true;$('empty').hidden=false;$('expand').disabled=true;canvas.width=2;canvas.height=2;$('count').textContent=''}
+function stop(reason='Stopped by user'){
+ $('channel').textContent='Disconnected'
+ blank()
+ $('count').textContent='';keyPanel(false);if(active){const old=active;active=null;old.abort();stats.reason=reason;showStats()}
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+ $('view').textContent='Control KVM';$('watch').hidden=false
+}
+// A new attempt may only belong to the same opener, role and token.
+const delays=[2000,5000,10000]
+let waiting=null
+function cancelWait(reason='Retry canceled'){
+ if(!waiting)return
+ const job=waiting;waiting=null;job.abort()
+ $('view').textContent='Control KVM';$('watch').hidden=false
+ $('channel').textContent='Disconnected';$('hint').textContent=reason;stage(reason)
+ if(stats){stats.reason=reason;showStats()}
+}
+function failure(title,message){
+ $('channel').textContent='Disconnected';$('hint').textContent=title
+ $('failureText').textContent=message;$('detail').textContent=message;$('detail').hidden=false;stage(message,true)
+ $('view').textContent='Control KVM';$('watch').hidden=false
+}
+function recover(d,mode,round,originToken,code,message){
+ const mayRetry=originToken&&access()===originToken&&d.grant==null&&!d.frames&&
+  (['V21','V24','V48'].includes(code)||(code==='W03'&&d.ws))
+ if(!mayRetry||round>=delays.length||document.hidden){
+  failure('Preview disconnected',message+(round>=delays.length?' · Automatic retries stopped.':''));return
+ }
+ const job=waiting=new AbortController()
+ $('watch').hidden=true;$('view').textContent='Cancel retry'
+ const allowed=()=>!document.hidden&&access()===originToken
+ if(!allowed()){cancelWait('Retry canceled. The session changed or the window is hidden.');return}
+ const n=delays[round]
+ $('channel').textContent='Retry pending'
+ $('hint').textContent='Retrying in '+(n/1000)+' s · '+(round+1)+' / '+delays.length
+ $('failureText').textContent=message;$('detail').textContent=message;$('detail').hidden=false;stage(message,true)
+ d.reason=code+' · Retry pending '+(round+1)+'/3';showStats()
+ const t=setTimeout(()=>{
+  if(waiting!==job)return
+  if(!allowed()){cancelWait('Retry canceled. The session changed or the window is hidden.');return}
+  waiting=null;preview(mode,round+1)
+ },n)
+ job.signal.addEventListener('abort',()=>clearTimeout(t),{once:true})
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWait()})
+window.addEventListener('keydown',e=>{if(e.code==='Escape')cancelWait()})
+window.addEventListener('pagehide',()=>cancelWait())
+
+async function preview(mode,round=0){
+ if(!endpoint)return
+ if(waiting){cancelWait();return}
+ $('failureText').textContent='';$('detail').hidden=true
+ if(active){stop();$('hint').textContent='Ready to connect';stage('Preview stopped.');return}
+ const task=active=new AbortController(),start=performance.now()
+ controls.start(mode==='control')
+ $('channel').textContent='Connecting';$('view').textContent='Disconnect';$('watch').hidden=true
+ $('hint').textContent='Preparing video…';stage('Requesting video access from the BMC…')
+ const d=stats={at:new Date().toISOString(),reason:'Connecting',bytes:0,blocks:0,frames:0,mouse:'—',keys:0,pointer:0,release:0}
+ attempts++;$('copyStats').textContent='Copy summary';showStats()
+ let original='',worker,ws,wait,id=0,frame=null,pixels=null,total=0,lastPaint=0
+ const pending=new Map()
+ function fail(err){
+  if(active!==task)return
+  const msg=describe(err)
+  stop(msg.match(/^[A-Z][0-9]{2}/)?.[0]||'Preview interrupted')
+  recover(d,mode,round,original,d.reason,msg)
+ }
+ task.signal.onabort=()=>{
+  clearTimeout(wait);worker?.terminate()
+  for(const item of pending.values()){clearTimeout(item.timer);item.reject(Error('Preview stopped.'))}
+  pending.clear()
+  if(ws&&ws.readyState<2)ws.close(1000)
+ }
+ try{
+  const token=original=access()
+  if(!token)throw Error('V40 · Open the console from the BMC management page after signing in.')
+  const guard=setInterval(()=>{if(access()!==token)fail(Error('V41 · Your sign-in session ended. Preview stopped.'))},1000)
+  task.signal.addEventListener('abort',()=>clearInterval(guard),{once:true})
+  const protocol='asmb8.v1'
+  if(active!==task)return
+  stage('Connecting to the BMC WebSocket…')
+  const uri=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}))
+  worker=new Worker(uri)
+  task.signal.addEventListener('abort',()=>URL.revokeObjectURL(uri),{once:true})
+  ws=new WebSocket(endpoint+'/kvm',protocol);ws.binaryType='arraybuffer'
+  const timeout=(t,msg)=>{clearTimeout(wait);wait=setTimeout(()=>fail(Error(msg)),t)}
+  timeout(15000,'W01 · Connection timed out. Check the KVM service.')
+  ws.onopen=()=>{
+   if(active!==task)return
+   if(access()!==token){fail(Error('V41 · The BMC management session changed.'));return}
+   const auth=new TextEncoder().encode('L'+String.fromCharCode(1)+token)
+   ws.send(auth);auth.fill(0)
+   d.ws=true;d.reason='Waiting for video authorization';showStats();stage('Waiting for video authorization…')
+   timeout(25000,'V24 · Video authorization timed out.')
+  }
+  ws.onclose=async()=>{
+   if(active!==task)return
+   clearTimeout(wait);blank()
+   fail(Error(d.ws?'W03 · Video connection lost. Check the management network and session.':'W01 · BMC service unavailable. Check the port, browser origin and open previews.'))
+  }
+  task.sendInput=input=>new Promise((resolve,reject)=>{
+   if(input.action!=='release'&&access()!==token){reject(Error('Your sign-in session ended.'));return}
+   if(ws.readyState!==1||pending.size>=12||ws.bufferedAmount>8192){reject(Error('Input channel busy or disconnected.'));return}
+   const b=new Uint8Array(18),v=new DataView(b.buffer),seq=id=(id+1)&65535
+   b[0]=({enable:1,release:2,pulse:3,keys:4,mouse:5})[input.action]
+   v.setUint16(1,seq,true);v.setUint32(3,input.view,true);v.setUint32(7,input.ticket||0,true)
+   if(b[0]===4){b[11]=input.mods;b.set(input.keys,12)}
+   if(b[0]===5){b[11]=input.buttons;v.setInt16(12,input.x,true);v.setInt16(14,input.y,true);b[16]=input.wheel}
+   const timer=setTimeout(()=>{pending.delete(seq);reject(Error('I03 · Input acknowledgment timed out.'));fail(Error('I03 · Input acknowledgment timed out. Preview stopped.'))},2600)
+   pending.set(seq,{timer,resolve,reject,op:b[0],at:performance.now()});ws.send(b)
+  })
+  let statsDue=0
+  function renderLabel(){
+    statsDue=0
+    if(active!==task||d.reason!=='Streaming'||canvas.hidden||ws.readyState!==1)return
+    const count=$('count')
+    if(!count.lastElementChild||count.firstChild.nodeValue!==d.size){
+     const total=document.createElement('span');total.className='frameTotal';count.replaceChildren(document.createTextNode(d.size),total)
+    }
+    count.lastElementChild.textContent=' · '+d.frames+(d.frames===1?' frame':' frames')
+    showStats();lastPaint=performance.now()
+  }
+  task.signal.addEventListener('abort',()=>clearTimeout(statsDue),{once:true})
+  worker.onerror=()=>fail(Error('D03 · Check browser support for video decoding workers.'))
+  worker.onmessage=({data:img})=>{
+   if(active!==task||ws.readyState!==1)return
+   clearTimeout(wait)
+   try{
+    if(img.error)throw Error('D02 · '+img.error)
+    if(canvas.width!==img.w||canvas.height!==img.h){controls.resize();canvas.width=img.w;canvas.height=img.h}
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(img.pixels),img.w,img.h),0,0)
+    // The protocol allows one frame in flight. Reuse the returned buffers only after paint.
+    pixels=img.pixels
+    if(!frame&&img.recycle&&img.recycle.byteLength<=1048576)frame=new Uint8Array(img.recycle)
+    if(canvas.hidden){canvas.hidden=false;$('empty').hidden=true;$('expand').disabled=false}
+    ws.send(Uint8Array.of(70));controls.ready()
+    if(!d.first){d.first=Math.ceil(performance.now()-start);d.wait=Math.max(0,Math.round(d.chunk-start-d.grant));d.paint=Math.round(performance.now()-d.chunk)}
+    const firstUpdate=d.reason!=='Streaming'||d.width!==img.w||d.height!==img.h
+    d.frames=img.count;d.reason='Streaming'
+    if(firstUpdate){
+     d.width=img.w;d.height=img.h;d.size=img.w+' × '+img.h
+     $('channel').textContent='Connected · WS'
+     stage('First frame '+d.first+' ms')
+     clearTimeout(statsDue);renderLabel()
+    }else if(!statsDue)statsDue=setTimeout(renderLabel,Math.max(0,500+lastPaint-performance.now()))
+   }catch(e){fail(e)}
+  }
+  ws.onmessage=({data})=>{
+   if(active!==task)return
+   try{
+    const b=new Uint8Array(data),v=new DataView(data)
+    switch(String.fromCharCode(b[0])){
+    case 's':clearTimeout(wait);d.grant=Math.round(performance.now()-start);$('channel').textContent='Video authorized';showStats();stage('Video authorized. Waiting for the first frame…');return
+    case 'e':{
+     d.rpc=rpcReport(b,v)
+     const label=d.rpc&&b[1]===41?(b[7]?'Session recheck failed. Preview stopped.':'The BMC web service could not confirm the session.'):errors[b[1]]||'Video service error.'
+     throw Error('V'+b[1]+' · '+label+(d.rpc?' '+d.rpc.brief:''))
+    }
+    case 'i':
+     if(b.length===22&&b[7]===10&&b[8]<=1&&b[9]<=1){
+      const count=v.getUint32(10,true),u=i=>v.getUint16(i,true)
+      const note=(count?'Permission review #'+count:'Initial checks')+' passed · '+u(18)+' ms · Role '+u(14)+' ms'
+      d[count?'review':'initial']=note
+      if(b[8]){showStats();return}
+     }
+     d.mouse=({1:'Relative',2:'Absolute'})[b[5]]||'Unknown'
+     controls.info({view:v.getUint32(1,true),mouse:b[5],notice:b[6]===4?'I04 · Additional encryption required. View only.':b[6]?'I05 · Sharing permissions changed. View only.':''});showStats();return
+    case 'r':controls.expire();d.release++;showStats();return
+    case 'a':{
+     const seq=v.getUint16(1,true),p=pending.get(seq)
+     if(!p)return
+     pending.delete(seq);clearTimeout(p.timer)
+     if(b[3]){p.reject(Error('I0'+b[3]+' · Input stopped. Enable input again.'));return}
+     if(p.op===2)d.release++
+     if(p.op>=4){d.ack=Math.ceil(performance.now()-p.at);if(p.op===4)d.keys++;else d.pointer++}
+     p.resolve({ticket:v.getUint32(4,true)});if(p.op!==3)showStats(p.op>=4);return
+    }
+    case 'b':d.blanks=(d.blanks||0)+1;
+     frame=null;pixels=null;total=0;blank(true);$('hint').textContent='No video signal';d.reason='No signal';showStats();stage('Waiting for the video signal to return…');worker.postMessage({kind:'clear'});return
+    case 'v':case 'V':{
+     d.chunk??=performance.now();const n=total+b.byteLength-1
+     if(n>8388608||b.byteLength<2||b.byteLength>16385)throw Error('V34 · Video chunk out of range.')
+     if(!frame||frame.length<n){const next=new Uint8Array(Math.min(8388608,Math.max(n,frame?frame.length*2:65536)));if(frame)next.set(frame.subarray(0,total));frame=next}
+     frame.set(b.subarray(1),total);total=n;d.blocks++;d.bytes+=b.byteLength-1
+     if(b[0]===86){
+      const image=frame.buffer;frame=null;timeout(6500,'D01 · Video decoding timed out.')
+      worker.postMessage({kind:'raw',b:image,length:total,pixels},pixels?[image,pixels]:[image]);pixels=null;total=0
+     }
+     return
+    }
+    default:throw Error('W04 · Unknown message.')
+    }
+   }catch(e){fail(e)}
+  }
+ }catch(e){fail(e)}
+}
+$('view').onclick=e=>{if(e.isTrusted)preview('control')}
+$('watch').onclick=e=>{if(e.isTrusted&&!active&&!waiting)preview('view')}
+$('expand').onclick=()=>{if($('consoleArea').requestFullscreen)$('consoleArea').requestFullscreen().catch(()=>stage('Full screen is unavailable in this browser.',true))}
+
+$('exit').onclick=()=>{stop();window.close()}
+window.addEventListener('pagehide',()=>stop())
+function keyPanel(open){
+ $('keyPanel').hidden=!open
+ $('keyMenu').setAttribute('aria-expanded',String(open))
+}
+$('keyMenu').onclick=e=>{if(e.isTrusted)keyPanel($('keyPanel').hidden)}
+$('hotkeys').addEventListener('click',e=>{if(e.target.dataset.key)keyPanel(false)})
+document.addEventListener('pointerdown',e=>{if(!$('hotkeys').contains(e.target))keyPanel(false)})
+window.addEventListener('blur',()=>keyPanel(false))
+window.addEventListener('keydown',e=>{if(e.code==='Escape')keyPanel(false)})
+
+function takeLaunch(){
+ // Consume a single same-origin launch from our own authorized parent.
+ // Neither a query argument, a bookmark nor refreshing the page grants control.
+ try{
+  const app=window.opener.top,req=app.__asmb8KvmIntent
+  if(!req||req.tab!==window||!['/page/h5_kvm_20rc.html','/page/h5_kvm_22r9.html','/page/h5_kvm_22r10.html','/page/h5_kvm_22r10b.html','/page/h5_kvm_22r11.html','/page/h5_kvm_22r12.html','/page/h5_kvm_22r13.html'].includes(location.pathname))return
+  delete app.__asmb8KvmIntent
+  if(req.until>=Date.now()&&['view','control'].includes(req.mode))return req.mode
+ }catch{}
+}
+if(unsupported){
+ $('view').disabled=$('watch').disabled=true
+ $('hint').textContent='Unsupported connection'
+ $('detail').textContent='Open the console from the HTTP management page on an isolated network.'
+ $('detail').hidden=false;stage('No connection attempted.')
+}else if(!access()){
+ $('view').disabled=$('watch').disabled=true
+ $('hint').textContent='Open the console from the management page'
+ stage('Sign in to the management page and launch HTML5 KVM.',true)
+}else{
+ const mode=takeLaunch()
+ if(mode)preview(mode)
+ else{
+  const legacy=location.pathname.endsWith('/jviewer_launch.html')
+  if(legacy&&location.search&&innerHeight<350){
+   try{window.resizeTo(Math.min(screen.availWidth,1440),Math.min(screen.availHeight,1080))}catch{}
+  }
+  $('hint').textContent='Choose Control KVM or View only'
+  stage(legacy?'Legacy shortcut · Refresh the management page to use the new shortcut.':'Keep the management page open. In control mode, focus the display to send input. Press Esc to release.')
+ }
+}
+</script></body></html>

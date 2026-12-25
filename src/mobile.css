@@ -1,0 +1,47 @@
+/* Keep stream status visible even in a narrow console. No device polling. */
+footer{position:relative}
+#metrics[open] section{bottom:calc(100% + 4px)}
+@media(max-width:1020px){
+ #channel{display:inline;font-weight:600}
+ #consoleArea:has(#screen:not([hidden])) #channel{color:#07634f}
+ footer .bar{gap:4px 10px}
+}
+@media(max-width:740px){
+ #count{display:inline;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #count:empty{display:none}
+ #count .frameTotal{display:none}
+ header{padding:5px 8px;gap:5px 8px}
+ header button,footer summary{min-height:34px;padding:5px 9px}
+ nav,#controlBar,#hotkeys{gap:8px}
+ footer{padding:3px 9px;gap:2px 8px}
+ .bar{align-items:center}
+ footer .bar{display:flex;gap:2px 8px}
+ #state{order:3}
+ #stage:not(:empty){order:4;flex-basis:100%}
+ #metrics[open] section{max-height:min(54dvh,330px);padding:10px}
+ #metricsText{line-height:1.4;font-size:12px}
+ #metrics summary{display:flex;align-items:center;gap:5px;justify-content:flex-end;font-weight:600}
+ #metrics summary:before{content:"▸";display:inline-block}
+ #metrics[open] summary:before{transform:rotate(90deg)}
+}
+@media(max-width:490px){
+ nav{flex:1 0 100%;justify-content:flex-end;gap:10px}
+ nav button{min-height:37px;padding:6px 10px}
+ #exit{border-color:#c9d7dd}
+ header button{min-height:36px}
+ #privacy{font-size:11px}
+ footer .bar{display:contents}
+ #channel{order:0;white-space:nowrap}
+ #count{order:1}
+ #state{order:3;flex:1 1 110px}
+ #metrics{order:5;margin-left:auto}
+ #stage:not(:empty){flex-basis:100%}
+ #metrics[open] section{right:6px;width:calc(100% - 12px);max-width:calc(100% - 12px)}
+ footer{column-gap:8px;row-gap:1px}
+ #keyPanel button{min-height:37px}
+}
+@media(max-width:490px) and (max-height:420px){
+ header button,footer summary{min-height:30px;padding:3px 7px}
+ header{padding-block:3px}
+ #keyPanel button{min-height:31px}
+}

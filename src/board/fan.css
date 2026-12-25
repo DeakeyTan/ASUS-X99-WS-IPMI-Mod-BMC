@@ -1,0 +1,26 @@
+#fan5{background:#fff;border:1px solid #d5e3e6;border-radius:6px;padding:14px;margin:12px 0;text-align:left}
+#fan5 p{color:#496374;font-size:12px;margin:8px 0 10px}
+#fan5 .f5head,#fan5 .f5row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px}
+#fan5 .f5head strong{font-size:15px;color:#213845}
+#fan5 .f5head small{letter-spacing:.04em;font:600 12px monospace;color:#007458}
+.ui21 #_infoRight #fan5 .f5grid{display:grid;gap:8px;grid-template-columns:1.36fr 1fr 1fr}
+#fan5 label{font-size:12px;color:#526779;min-width:0;overflow-wrap:anywhere}
+#fan5 input{display:block;min-width:0;width:100%!important;border:1px solid #b7cbd2;background:white;font:600 15px/1.4 sans-serif;padding:6px;margin-top:4px;border-radius:4px}
+.ui21 #_infoRight #fan5 .f5meter{position:relative;height:6px;background:#d4eee6;border-radius:6px;margin:16px 0 10px}
+#fan5 .f5meter i,#fan5 .f5meter b{position:absolute;display:block;height:100%;border-radius:4px;background:#efbd79}
+#fan5 .f5meter b{width:3px;height:14px;top:-4px;background:#13475b}
+#fan5 .f5row{justify-content:flex-start}
+#fan5 button{min-height:31px;white-space:normal;border:1px solid #c7d7db;background:#f5f9fa;color:#20465a;font-size:12px;padding:5px 9px;margin:0;border-radius:4px}
+#fan5 .f5save{margin-left:auto;background:#00795c;color:#fff;border-color:#00795c}
+#fan5 button:disabled{opacity:.5;cursor:default}
+#fan5 button:enabled:hover{box-shadow:inset 0 0 0 1px #199778}
+#f5result{flex:1 0 100%;font:600 13px/1.5 sans-serif;color:#00694d;white-space:normal;overflow-wrap:anywhere}
+#fan5 [data-warn=true],#f5result[data-warn=true]{color:#9b4814}
+@media(max-width:460px){#fan5{padding:10px}.ui21 #_infoRight #fan5 .f5grid{grid-template-columns:auto}#fan5 label{display:flex;align-items:center;justify-content:space-between}#fan5 input{max-width:45%}}
+#fan5 input[aria-invalid=true]{border:1px solid #ba3e29;background:#fff6f1}
+#fan5 .f6err{color:#9b331d;font-size:12px;display:block;margin:4px 0 6px}
+#fan5 .f6status{padding:10px;background:#f3f7fa;border-radius:5px;white-space:pre-line;font-size:13px}
+#fan5 .f6status[data-warn=true]{border-left:3px solid #c0562c;background:#fff7ef;color:#892d13}
+#fan5 .f6note{line-height:1.5;margin:7px 0}
+#fan5 details summary{cursor:pointer;font-size:12px;color:#16698c}
+@media(max-width:460px){#fan5 .f5grid label{flex-wrap:wrap}#fan5 .f6err{width:100%}}

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Start WS independently from the HTTPS issuer.
+PATH=/bin:/usr/bin:/sbin:/usr/sbin
+exe=/usr/local/bin/asmb8-h5
+safe() {
+    [ ! -e /var/asmb8-stop ] && [ ! -e /var/updatefirmware.conf ] &&
+    [ ! -e /var/flasher.initcomplete ] && [ ! -e /tmp/firmwareupdate ] &&
+    [ ! -f /var/tmp/licstat/webgo_nolicense ] && [ ! -f /var/tmp/licstat/adviserd_nolicense ]
+}
+case "$1" in
+  start)
+    test -x "$exe" && safe || exit 0
+    "$exe" </dev/null >/dev/null 2>&1 &
+    ;;
+  stop)
+    echo 1 > /var/asmb8-stop
+    /usr/bin/killall -TERM asmb8-h5 >/dev/null 2>&1 || :
+    ;;
+esac
+exit 0
